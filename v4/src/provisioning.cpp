@@ -20,20 +20,34 @@ void Provisioning::load() {
   cfg_.llmSys   = prefs_.getString("llm.sys", "");
 }
 
-void Provisioning::store(const char* k, const String& v) {
-  prefs_.putString(k, v);
+bool Provisioning::store(const char* key, const String& value) {
+  size_t written = prefs_.putString(key, value);
+  if (value.length()) return written == value.length();
+
+  // Preferences returns zero for both failure and a successful empty string.
+  // The buffer overload of getString includes the terminating NUL in its count.
+  char empty[1];
+  return prefs_.getString(key, empty, sizeof(empty)) == 1 && empty[0] == '\0';
 }
 
-bool Provisioning::set(const String& key, const String& value) {
-  if      (key == "wifi.ssid")  cfg_.wifiSsid = value;
-  else if (key == "wifi.pass")  cfg_.wifiPass = value;
-  else if (key == "llm.key")    cfg_.llmKey = value;
-  else if (key == "llm.base")   cfg_.llmBase = value;
-  else if (key == "llm.model")  cfg_.llmModel = value;
-  else if (key == "llm.vmodel") cfg_.llmVModel = value;
-  else if (key == "llm.sys")    cfg_.llmSys = value;
-  else return false;
-  store(key.c_str(), value);
+bool Provisioning::set(const String& key, const String& value, String* error) {
+  String* field;
+  if      (key == "wifi.ssid")  field = &cfg_.wifiSsid;
+  else if (key == "wifi.pass")  field = &cfg_.wifiPass;
+  else if (key == "llm.key")    field = &cfg_.llmKey;
+  else if (key == "llm.base")   field = &cfg_.llmBase;
+  else if (key == "llm.model")  field = &cfg_.llmModel;
+  else if (key == "llm.vmodel") field = &cfg_.llmVModel;
+  else if (key == "llm.sys")    field = &cfg_.llmSys;
+  else {
+    if (error) *error = "UNKNOWN_KEY " + key;
+    return false;
+  }
+  if (!store(key.c_str(), value)) {
+    if (error) *error = "CFG_WRITE_FAILED " + key;
+    return false;
+  }
+  *field = value;
   return true;
 }
 

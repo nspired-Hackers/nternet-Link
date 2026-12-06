@@ -7,7 +7,7 @@ the nternet-Link (github.com/OtterCadGH/nternet-Link).
 
 | Path | What it is |
 | ---- | ---------- |
-| `platformio.ini`, `include/`, `src/` | V4 firmware — PlatformIO, 3 targets (xiao-s3 dev board, nlink-pcb custom board, xiao-c3-lite legacy). Framed CRC16 protocol, NVS provisioning (no secrets in source), provider-agnostic LLM client, OV5640 camera, SD storage (JPEG photos / TXT chat logs, plain FAT32). |
+| `platformio.ini`, `include/`, `src/` | V4 firmware — five PlatformIO environments listed in the [build guide](README.md#2-flash-the-firmware). Framed CRC16 protocol, NVS provisioning, provider-agnostic LLM client, OV5640 camera, SD storage (JPEG photos / TXT chat logs, plain FAT32). |
 | `calculator/` | TI-Nspire Lua: `nlink.lua` protocol client library + `demo_app.lua`. |
 | `docs/PROTOCOL.md` | Wire protocol spec (nlink v1). |
 | `tools/gui_simulator.html` | Open in a browser: mini-Claude calculator UI + virtual ESP32 speaking the real protocol. Fault injection, wire log, simulated SD card. This is the reference design for the future Lua UI port. |
@@ -33,7 +33,9 @@ Next steps, in order:
    pinout of the actual OV5640 module you buy (current order is a placeholder,
    flagged on the schematic), pick the mini-B plug part (options in
    PCB-DESIGN.md), then layout 60×16 and order.
-3. Bring up Variant A with the `nlink-pcb` firmware target.
+3. Before flashing Variant A, configure the flash size, partition table and
+   PSRAM mode for its ESP32-S3-MINI-1-N4R2. The stock `nlink-pcb` environment
+   targets 8 MB flash and octal PSRAM. Variant A has 4 MB flash and 2 MB PSRAM.
 4. Port the simulator's mini-Claude UI back to `nlink.lua`.
 5. Shrink to `nlink-stick` (12.5mm, bare chip + antenna — budget one RF respin).
 

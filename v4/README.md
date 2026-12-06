@@ -16,10 +16,9 @@ camera stick and a tiny chat-only "stealth" version.
 
 ## Try it first: the calculator UI runs in your browser
 
-Before you build anything, you can play with the exact interface the
-calculator runs. This simulator is the *real* thing: the on-screen
-calculator and a virtual ESP32 talk to each other over the actual V4 wire
-protocol, byte for byte.
+Before you build anything, try the browser simulator. Its calculator UI
+and virtual ESP32 exchange V4 frames locally. The on-device Lua demo uses
+the same protocol with a simpler keyboard interface.
 
 [![nternet-Link V4 GUI simulator](docs/img/simulator.png)](https://ottercadgh.github.io/nternet-Link/v4/tools/gui_simulator.html)
 
@@ -33,21 +32,21 @@ It runs fully offline in any browser.)*
 ### What to try in it
 
 1. **Click the calculator screen** to give it keyboard focus.
-2. Press **`W`**, pick a Wi-Fi network, type any password, press **Enter**.
-   (It's simulated, so any password "connects.")
-3. Press **`T`**, type a question like `derivative of x^2`, press **Enter**,
-   and watch the orange spark "think," then the answer stream in.
-4. Press **Enter** on its own to "take a photo." A photo card appears and a
-   solved problem streams back. Check the **SD card** panel: `IMG_0001.JPG`
-   just appeared, exactly as it would on the real device.
-5. Now break things on purpose with the **Virtual ESP32** panel:
-   - **Corrupt next frame**: watch the wire log reject a bad packet and
-     recover. This is the V4 protocol's error-checking working live.
-   - **Force BUSY**, **API error**, **Drop WiFi**, **Unplug device**: see
-     how the UI handles each.
+2. Press **W**, select a virtual network with the arrow keys and press **Enter**.
+   Leave the password blank or type a made-up value, then press **Enter**.
+3. Press **T**, type a question like `derivative of x^2` and press **Enter**.
+   The virtual provider returns a sample answer after the selected latency.
+4. Press **Enter** on the main screen to take a simulated photo. The SD card
+   panel lists the new JPEG before the answer arrives and shows the sample
+   transcript once the request succeeds.
+5. Use **Corrupt next frame** during a photo request to watch CRC recovery.
+   **Force BUSY once** and **API error once** exercise request errors. **Next
+   join fails** and **Drop WiFi** exercise network recovery. **Unplug device**
+   interrupts the session. Plug it back in and press **W** to rejoin.
 
-The **Wire log** on the right shows every message between calculator and
-device, decoded. That's the whole point of V4: a reliable, checksummed link.
+The **Wire log** shows direction, frame type, sequence number and payload byte
+count. Corrupt frames are marked. The simulated card and transcript exist in
+memory until you reload the page.
 
 ---
 
@@ -113,13 +112,16 @@ in [`hardware/PCB-DESIGN.md`](hardware/PCB-DESIGN.md).
 
 ### 2. Flash the firmware
 
-The firmware uses [PlatformIO](https://platformio.org/) (free VS Code
-extension). Clone this folder, open it, and build the target for your board:
+Open the repository's `v4/` folder in [PlatformIO](https://platformio.org/),
+or run the following commands from that directory. Choose the environment
+that matches your board. Omit `-t upload` for a compile-only check.
 
 ```bash
 pio run -e xiao-s3    -t upload    # XIAO ESP32-S3 dev board (camera + SD)
 pio run -e nlink-cam  -t upload    # custom camera PCB (ESP32-S3-PICO-1)
 pio run -e nlink-lite -t upload    # custom chat-only PCB (ESP32-C3-MINI-1)
+pio run -e xiao-c3-lite -t upload  # legacy V2 XIAO ESP32-C3, chat only
+pio run -e nlink-pcb -t upload     # S3 custom reference, 8 MB flash + octal PSRAM
 ```
 
 No secrets go in the code. You'll set your Wi-Fi and AI key **from the
@@ -127,28 +129,33 @@ calculator** in the next step.
 
 ### 3. Load the calculator app
 
-Copy the Lua app onto your calculator with the free **TI-Nspire Student
-Software** (or TiLP). The client library is
-[`calculator/nlink.lua`](calculator/nlink.lua) and a ready-to-run app is
-[`calculator/demo_app.lua`](calculator/demo_app.lua). Build them into a
-`.tns` file and send it to the calculator.
+From the `v4` folder, concatenate the demo first and the library second:
+
+```sh
+cat calculator/demo_app.lua calculator/nlink.lua > nlink-app.lua
+```
+
+Paste the combined script into the TI-Nspire Script Editor, save the document
+as a `.tns`, and transfer it to the calculator. The order matters because
+`nlink.lua` returns the module at the end of the script.
 
 ### 4. First run
 
-1. Plug the device into the calculator, open the app.
-2. Get a free AI key (for example from [Groq](https://console.groq.com/keys)).
-3. On the calculator, set it once. It's saved to the device's flash:
-   ```
-   CFG SET llm.key   YOUR_KEY_HERE
-   CFG SET llm.base  https://api.groq.com/openai/v1
-   ```
-4. Press **`W`** to pick your Wi-Fi and enter the password.
-5. Press **`T`** to ask a question, or **Enter** to snap a photo of a
-   problem. Answers save to the SD card automatically.
+1. Plug in the device, open the app and wait for the firmware version.
+2. Press **W**, use the arrow keys to select a network and press **Enter**.
+   Type the Wi-Fi password (leave it empty for an open network), then press
+   **Enter**. Wait for `WIFI OK`. If the join fails, press **W** to retry.
+3. Press **K**, enter your provider API key and press **Enter** to save it to
+   device flash. The default endpoint is Groq. **B** lets you set the provider
+   base URL. **Esc** discards an unsubmitted entry.
+4. Press **T** to type a question and **Enter** to send it. On camera builds,
+   press **Enter** from the main screen to take a photo. Use the arrow keys to
+   scroll through a reply, and **N** to start a new chat.
 
-Everything you'll see on screen is exactly what the
-[browser simulator](#try-it-first-the-calculator-ui-runs-in-your-browser)
-above shows.
+If the USB link drops, plug it back in and press **R** to reconnect. **Esc**
+can dismiss the network picker or discard text before submission. An accepted
+AI request runs on the device until the provider responds or the request
+times out.
 
 ---
 

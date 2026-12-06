@@ -56,7 +56,7 @@ class Link {
   explicit Link(Stream& io) : io_(io) {}
 
   void send(char type, const String& payload = "");
-  void sendChunkedBody(const String& body);   // D…D + E with body CRC
+  void sendChunkedBody(String body);   // D…D + E with body CRC
   void poll();                                // pump parser from the stream
 
   std::function<void(const Frame&)> onFrame;
@@ -66,6 +66,15 @@ class Link {
   Parser parser_;
   uint8_t txSeq_ = 0;
   bool parserWired_ = false;
+  int lastCommand_ = -1;       // one command per session may be retried
+  bool handlingCommand_ = false;
+  char replyType_ = 0;
+  uint8_t replySeq_ = 0;
+  String replyPayload_;        // terminal S/X/E frame
+  String replyBody_;           // only for D…E; moved from the original result
+  bool replayed_ = false;
+  void receive(const Frame& frame);
+  void writeBody(const String& body);
 };
 
 }  // namespace nlink

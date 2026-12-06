@@ -8,17 +8,18 @@ Usage: kicad-cli sch export netlist --output /tmp/X.net X.kicad_sch
        python3 verify_netlists.py /tmp/nlink-proto.net /tmp/nlink-stick.net
 """
 import re, sys
+from pathlib import Path
 
 def parse_netlist(path):
-    text = open(path).read()
+    text = Path(path).read_text()
     nets = {}
-    chunks = re.split(r'\(net \(code "\d+"\) \(name "([^"]+)"\)', text)
+    chunks = re.split(r'\(net\s+\(code "\d+"\)\s+\(name "([^"]+)"\)', text)
     # chunks: [prefix, name1, body1, name2, body2, ...]
     for i in range(1, len(chunks), 2):
         name, body = chunks[i], chunks[i + 1]
         nodes = set()
-        for n in re.finditer(r'\(node \(ref "([^"]+)"\) \(pin "([^"]+)"\)'
-                             r'(?: \(pinfunction "([^"]*)"\))?', body):
+        for n in re.finditer(r'\(node\s+\(ref "([^"]+)"\)\s+\(pin "([^"]+)"\)'
+                             r'(?:\s+\(pinfunction "([^"]*)"\))?', body):
             ref, pin, func = n.groups()
             nodes.add((ref, pin, func or ""))
         nets[name] = nodes
@@ -27,7 +28,9 @@ def parse_netlist(path):
 def has(nets, net, ref, pinfunc_re):
     """True if net contains a node of ref whose pinfunction matches regex."""
     for r, pin, func in nets.get(net, ()):
-        if r == ref and re.fullmatch(pinfunc_re, func or pin):
+        # KiCad 10 appends "_<pin number>" to exported function names.
+        if r == ref and (re.fullmatch(pinfunc_re, func or pin) or
+                         re.fullmatch(f"(?:{pinfunc_re})_{re.escape(pin)}", func)):
             return True
     return False
 
@@ -105,9 +108,8 @@ def verify(path, variant):
         for net, func in cam.items():
             check(has(nets, net, mcu, func) and has(nets, net, "J2", ".*"),
                   f"{net}: MCU {func} <-> camera FPC")
-        check(all(has(nets, n, r, ".*") for n, r in
-                  [("CAM_SIOD", "R"), ("CAM_SIOC", "R")]
-                  for r in [x for x, _, _ in nets.get(n, ()) if x.startswith("R")][:1]),
+        check(all(any(r.startswith("R") for r, _, _ in nets.get(n, ()))
+                  for n in ("CAM_SIOD", "CAM_SIOC")),
               "SCCB pull-ups on SIOD/SIOC")
 
     # Programming pads: native USB + straps
@@ -162,12 +164,18 @@ def verify(path, variant):
         check(has(nets, "XTAL_P", "Y1", ".*") and has(nets, "XTAL_P", mcu, "XTAL_P"),
               "crystal XTAL_P wired")
 
-print("nlink netlist verification")
-VARIANTS = [("mini", "/tmp/nlink-proto.net"), ("bare", "/tmp/nlink-stick.net"),
-            ("cam", "/tmp/nlink-cam.net"), ("lite", "/tmp/nlink-lite.net")]
-import os
-for variant, path in VARIANTS:
-    if os.path.exists(path):
-        verify(path, variant)
-print(f"\n{'FAILURES: ' + str(failures) if failures else 'All netlist checks passed.'}")
-sys.exit(1 if failures else 0)
+if __name__ == "__main__":
+    variants = {"nlink-proto": "mini", "nlink-stick": "bare",
+                "nlink-cam": "cam", "nlink-lite": "lite"}
+    paths = [Path(arg) for arg in sys.argv[1:]]
+    if not paths:
+        paths = [Path("/tmp", name + ".net") for name in variants]
+        paths = [path for path in paths if path.is_file()]
+    if not paths:
+        sys.exit("No netlists found. Export the board schematics with kicad-cli first.")
+    for path in paths:
+        if path.stem not in variants:
+            sys.exit(f"Unknown board netlist: {path}")
+        verify(path, variants[path.stem])
+    print(f"\n{'FAILURES: ' + str(failures) if failures else 'All netlist checks passed.'}")
+    sys.exit(1 if failures else 0)

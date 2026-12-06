@@ -1,6 +1,10 @@
 #include "nlink_proto.h"
 #include "nlink_config.h"
 
+#include <ctype.h>
+#include <string.h>
+#include <utility>
+
 namespace nlink {
 
 // ---------------------------------------------------------------------------
@@ -107,6 +111,7 @@ void Parser::feed(uint8_t byte) {
     line_ = "";
     return;
   }
+  if (byte == '~') line_ = "";  // new start marker also recovers a lost newline
   line_ += (char)byte;
   if (line_.length() > 600) line_ = "";  // garbage guard; resync on next '\n'
 }
@@ -122,7 +127,8 @@ void Parser::processLine() {
   String f = line_.substring(start + 2);
 
   // Layout: <type><seq2>|<b64>|<crc4>
-  if (f.length() < 9) return;
+  if (f.length() < 9 || f[3] != '|' || !isxdigit((unsigned char)f[1]) ||
+      !isxdigit((unsigned char)f[2])) return;
   int lastBar = f.lastIndexOf('|');
   if (lastBar < 4 || (int)f.length() - lastBar != 5) return;
 
@@ -133,7 +139,8 @@ void Parser::processLine() {
   char type = body[0];
   uint8_t seq = (uint8_t)strtoul(body.substring(1, 3).c_str(), nullptr, 16);
 
-  if (crc16(body) != wantCrc) {
+  if (crcStr.length() != strspn(crcStr.c_str(), "0123456789abcdefABCDEF") ||
+      crc16(body) != wantCrc) {
     if (onBadFrame) onBadFrame(seq);
     return;
   }
@@ -152,11 +159,21 @@ void Parser::processLine() {
 // Link
 // ---------------------------------------------------------------------------
 void Link::send(char type, const String& payload) {
+  if (handlingCommand_ && (type == FT_STATUS || type == FT_ERROR || type == FT_END)) {
+    replySeq_ = txSeq_;
+    replyType_ = type;
+    replyPayload_ = payload;
+  }
   io_.print(encodeFrame(type, txSeq_++, payload));
   io_.flush();
 }
 
-void Link::sendChunkedBody(const String& body) {
+void Link::sendChunkedBody(String body) {
+  writeBody(body);
+  if (handlingCommand_) replyBody_ = std::move(body);
+}
+
+void Link::writeBody(const String& body) {
   uint16_t bodyCrc = crc16(body);
   for (size_t i = 0; i < body.length(); i += NLINK_CHUNK_PAYLOAD) {
     String chunk = body.substring(i, min(body.length(), i + (size_t)NLINK_CHUNK_PAYLOAD));
@@ -166,10 +183,56 @@ void Link::sendChunkedBody(const String& body) {
   send(FT_END, String(body.length()) + "," + String(bodyCrc, HEX));
 }
 
+void Link::receive(const Frame& f) {
+  if (f.type == FT_HELLO || (f.type == FT_COMMAND && f.seq != lastCommand_)) {
+    lastCommand_ = -1;
+    replyType_ = 0;
+    replyPayload_ = "";
+    String released(std::move(replyBody_));  // free the previous body before dispatch
+    replayed_ = false;
+  }
+  if (f.type == FT_COMMAND) {
+    if (lastCommand_ == f.seq) {
+      // An acknowledgement was lost. Never re-run a capture, PUT or API call.
+      if (replyType_) {
+        io_.print(encodeFrame(replyType_, replySeq_, replyPayload_));
+        io_.flush();
+      }
+      return;
+    }
+    lastCommand_ = f.seq;
+    handlingCommand_ = true;
+    if (onFrame) onFrame(f);
+    handlingCommand_ = false;
+    return;
+  }
+  if (f.type == FT_NAK) {
+    // V1 clients identify the rejected frame by its two hex digits. If data
+    // was lost, the client's END checksum check requests the complete body.
+    if (replyType_ && f.payload == hex2(replySeq_) && !replayed_) {
+      replayed_ = true;
+      if (replyType_ == FT_END) {
+        handlingCommand_ = true;
+        send(FT_ACK);  // start a fresh accumulation even if END's type was damaged
+        writeBody(replyBody_);
+        handlingCommand_ = false;
+      } else {
+        io_.print(encodeFrame(replyType_, replySeq_, replyPayload_));
+        io_.flush();
+      }
+    }
+    return;
+  }
+  if (onFrame) onFrame(f);
+}
+
 void Link::poll() {
   if (!parserWired_) {
-    parser_.onFrame = [this](const Frame& f) { if (onFrame) onFrame(f); };
-    parser_.onBadFrame = [this](uint8_t seq) { send(FT_NAK, String(seq)); };
+    parser_.onFrame = [this](const Frame& f) { receive(f); };
+    parser_.onBadFrame = [this](uint8_t seq) {
+      io_.print(encodeFrame(FT_NAK, seq, hex2(seq)));
+      io_.flush();
+    };
     parserWired_ = true;
   }
   while (io_.available()) parser_.feed((uint8_t)io_.read());

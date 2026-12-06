@@ -1,5 +1,5 @@
 // Host-side test for the nlink protocol codec.
-// Build: g++ -std=c++17 -I test/fakeinc test/test_proto.cpp -o /tmp/test_proto
+// Build: g++ -std=c++17 -DNLINK_BOARD_XIAO_S3 -Iinclude -Itest/host test/test_proto.cpp -o /tmp/test_proto
 #include "../src/nlink_proto.h"
 #include "../src/nlink_proto.cpp"
 
@@ -104,6 +104,56 @@ int main() {
     String wire = encodeFrame(FT_DATA, 0, String(big));
     CHECK(wire.length() < 512, "max frame is <512B on the wire (" +
                                    std::to_string(wire.length()) + "B)");
+  }
+
+  // A truncated packet followed immediately by a valid one is a normal
+  // disconnect/reconnect boundary. Feed single bytes as on the UART.
+  {
+    Parser p;
+    int calls = 0;
+    p.onFrame = [&](const Frame& f) { if (f.payload == "PING") ++calls; };
+    std::string data = "~1C12|partial" + encodeFrame(FT_COMMAND, 1, "PING").std_str();
+    for (char c : data) p.feed(c);
+    CHECK(calls == 1, "new marker supersedes truncated frame without newline");
+  }
+
+  // Drive the production parser and Link against an in-memory UART. A
+  // resent command must never repeat its application-level side effects.
+  {
+    Stream io;
+    Link link(io);
+    int captures = 0;
+    std::string body(500, 'a');
+    link.onFrame = [&](const Frame& f) {
+      if (f.type != FT_COMMAND) return;
+      ++captures;
+      link.send(FT_ACK);
+      link.sendChunkedBody(String(body));
+    };
+    auto deliver = [&](char type, uint8_t seq, const char* payload) {
+      io.inject(encodeFrame(type, seq, payload).std_str());
+      link.poll();
+      return io.takeOut();
+    };
+    std::string first = deliver(FT_COMMAND, 255, "SNAP");
+    std::string end = first.substr(first.rfind("~1E"));
+    CHECK(deliver(FT_COMMAND, 255, "SNAP") == end && captures == 1,
+          "lost ACK replays terminal frame without another capture");
+    std::string replay = deliver(FT_NAK, 76, end.substr(3, 2).c_str());
+    std::string rebuilt;
+    Parser parser;
+    parser.onFrame = [&](const Frame& f) { if (f.type == FT_DATA) rebuilt += f.payload.std_str(); };
+    for (char c : replay) parser.feed(c);
+    CHECK(captures == 1 && rebuilt == body && replay.rfind("~1A", 0) == 0 &&
+          replay.find("~1E") != std::string::npos,
+          "legacy NAK for END replays complete body with no side effects");
+    CHECK(deliver(FT_NAK, 76, end.substr(3, 2).c_str()).empty(),
+          "duplicate NAK never triggers another replay");
+    deliver(FT_COMMAND, 0, "SNAP");
+    CHECK(captures == 2, "wrapped sequence is a new command");
+    deliver(FT_HELLO, 99, "NLINK,test");
+    deliver(FT_COMMAND, 0, "SNAP");
+    CHECK(captures == 3, "new handshake resets duplicate detection");
   }
 
   std::cout << (failures ? "\nFAILURES: " : "\nAll tests passed. failures=")

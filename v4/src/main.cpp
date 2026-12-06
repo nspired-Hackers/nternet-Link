@@ -4,6 +4,7 @@
 #include <Arduino.h>
 #include <ArduinoJson.h>
 #include <WiFi.h>
+#include <utility>
 
 #include "camera_module.h"
 #include "llm_client.h"
@@ -49,8 +50,10 @@ static String wifiScan() {
     out += "none";
   } else {
     for (int i = 0; i < n && i < 12; i++) {
+      String entry = WiFi.SSID(i) + "(" + String(WiFi.RSSI(i)) + "dB)";
+      if (out.length() + (i ? 1 : 0) + entry.length() > NLINK_CHUNK_PAYLOAD) break;
       if (i) out += "|";
-      out += WiFi.SSID(i) + "(" + String(WiFi.RSSI(i)) + "dB)";
+      out += entry;
     }
   }
   WiFi.scanDelete();
@@ -96,8 +99,9 @@ static void handleCommand(const String& cmd) {
     if (sp <= 0) { link_.send(FT_ERROR, "FORMAT CFG SET <key> <value>"); return; }
     String key = rest.substring(0, sp);
     String value = rest.substring(sp + 1);
-    if (prov.set(key, value)) link_.send(FT_STATUS, "OK");
-    else link_.send(FT_ERROR, "UNKNOWN_KEY " + key);
+    String error;
+    if (prov.set(key, value, &error)) link_.send(FT_STATUS, "OK");
+    else link_.send(FT_ERROR, error);
     return;
   }
 
@@ -121,9 +125,15 @@ static void handleCommand(const String& cmd) {
     String pass = rest.substring(tab + 1);
     link_.send(FT_STATUS, "CONNECTING");
     if (wifiConnect(ssid, pass)) {
-      prov.set("wifi.ssid", ssid);   // remember for next boot
-      prov.set("wifi.pass", pass);
-      link_.send(FT_STATUS, "WIFI OK " + WiFi.localIP().toString());
+      String previousSsid = prov.config().wifiSsid;
+      if (!prov.set("wifi.ssid", ssid)) {
+        link_.send(FT_ERROR, "WIFI_CONNECTED_NOT_SAVED");
+      } else if (!prov.set("wifi.pass", pass)) {
+        prov.set("wifi.ssid", previousSsid);  // best-effort rollback
+        link_.send(FT_ERROR, "WIFI_CONNECTED_NOT_SAVED");
+      } else {
+        link_.send(FT_STATUS, "WIFI OK " + WiFi.localIP().toString());
+      }
     } else {
       link_.send(FT_STATUS, "WIFI FAIL");
     }
@@ -159,7 +169,7 @@ static void handleCommand(const String& cmd) {
       } else {
         storage.logChat("photo", saved.length() ? saved : "(not saved)");
         storage.logChat("assistant", reply);
-        link_.sendChunkedBody(reply);
+        link_.sendChunkedBody(std::move(reply));
       }
     }
     busy = false;
@@ -180,7 +190,7 @@ static void handleCommand(const String& cmd) {
     } else {
       storage.logChat("user", question);
       storage.logChat("assistant", reply);
-      link_.sendChunkedBody(reply);
+      link_.sendChunkedBody(std::move(reply));
     }
     busy = false;
     return;
@@ -197,10 +207,14 @@ static void handleCommand(const String& cmd) {
 
   if (cmd.startsWith("GET ")) {
     if (!storage.available()) { link_.send(FT_ERROR, "NO_SD"); return; }
-    String contents = storage.readFile(cmd.substring(4));
-    if (contents == "") { link_.send(FT_ERROR, "NOT_FOUND"); return; }
+    String contents;
+    Storage::ReadResult result = storage.readFile(cmd.substring(4), contents);
+    if (result != Storage::ReadResult::Ok) {
+      link_.send(FT_ERROR, result == Storage::ReadResult::Missing ? "NOT_FOUND" : "READ_FAILED");
+      return;
+    }
     link_.send(FT_ACK);
-    link_.sendChunkedBody(contents);
+    link_.sendChunkedBody(std::move(contents));
     return;
   }
 
@@ -237,11 +251,6 @@ static void handleFrame(const Frame& f) {
     }
     case FT_COMMAND:
       handleCommand(f.payload);
-      break;
-    case FT_NAK:
-      // Peer saw a corrupt frame. Long bodies are re-requested at command
-      // level by the calculator, so nothing to do here beyond logging.
-      Serial.printf("[nlink] NAK for seq %s\n", f.payload.c_str());
       break;
     default:
       break;
@@ -292,7 +301,10 @@ void loop() {
   // Heartbeat + WiFi self-heal.
   if (millis() - lastHeartbeat > 30000) {
     lastHeartbeat = millis();
-    if (prov.hasWifi() && WiFi.status() != WL_CONNECTED) WiFi.reconnect();
+    if (prov.hasWifi() && WiFi.status() != WL_CONNECTED) {
+      // A failed manual join leaves the radio pointing at the failed network.
+      WiFi.begin(prov.config().wifiSsid.c_str(), prov.config().wifiPass.c_str());
+    }
   }
 
   // USB serial debug passthrough: type protocol commands directly.

@@ -30,7 +30,8 @@ class String {
 
   size_t length() const { return s_.size(); }
   const char* c_str() const { return s_.c_str(); }
-  void reserve(size_t n) { s_.reserve(n); }
+  bool reserve(size_t n) { s_.reserve(n); return true; }
+  long toInt() const { return std::atol(s_.c_str()); }
   char operator[](size_t i) const { return s_[i]; }
 
   String& operator+=(char c) { s_ += c; return *this; }

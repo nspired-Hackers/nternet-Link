@@ -66,11 +66,14 @@
 #endif
 
 // ---------------------------------------------------------------------------
-// microSD (SPI). XIAO ESP32S3 Sense expansion board: CS on GPIO21.
-// Custom PCB uses the same SPI bus; adjust CS to your routing.
+// microSD (SPI). The Sense expansion board and the custom S3 schematics
+// use this pin map, including when compiling as a generic ESP32-S3 DevKit.
 // ---------------------------------------------------------------------------
 #if (defined(NLINK_BOARD_XIAO_S3) || defined(NLINK_BOARD_CUSTOM_PCB) \
      || defined(NLINK_BOARD_CAM_PICO)) && NLINK_HAS_SD
+  #define NLINK_SD_SCK   7
+  #define NLINK_SD_MISO  8
+  #define NLINK_SD_MOSI  9
   #define NLINK_SD_CS   21
 #endif
 
