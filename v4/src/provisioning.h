@@ -22,7 +22,7 @@ class Provisioning {
   Config& config() { return cfg_; }
 
   // Returns true if key was recognised and stored.
-  bool set(const String& key, const String& value);
+  bool set(const String& key, const String& value, String* error = nullptr);
   // Returns value; secrets come back masked ("sk-…7f2a").
   String get(const String& key, bool masked = true);
   bool hasWifi() const { return cfg_.wifiSsid.length() > 0; }
@@ -33,7 +33,7 @@ class Provisioning {
   Preferences prefs_;
   Config cfg_;
   void load();
-  void store(const char* k, const String& v);
+  bool store(const char* k, const String& v);
 };
 
 }  // namespace nlink

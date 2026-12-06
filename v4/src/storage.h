@@ -23,7 +23,8 @@ class Storage {
 
   // Generic files from the calculator.
   bool saveFile(const String& name, const String& contents);
-  String readFile(const String& name);   // "" if missing
+  enum class ReadResult { Ok, Missing, Failed };
+  ReadResult readFile(const String& name, String& contents);
   String listDir(const String& dir);     // "name<TAB>size" per line
 
   uint64_t freeBytes() const;

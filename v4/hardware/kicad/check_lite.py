@@ -5,7 +5,10 @@
   kicad-cli sch export netlist -o /tmp/nlink-lite.net nlink-lite/nlink-lite.kicad_sch
   python3 verify_netlists.py && python3 check_lite.py
 """
-import math, re, sys, pcbnew
+import math, re, subprocess, sys, pcbnew
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from verify_netlists import parse_netlist
 
 B = 'nlink-lite/nlink-lite.kicad_pcb'
 NET = '/tmp/nlink-lite.net'
@@ -21,13 +24,8 @@ pads = {(f.GetReference(), p.GetNumber()): p for f in b.GetFootprints() for p in
 def net(r, n): p = pads.get((r, n)); return p.GetNetname() if p else None
 
 # --- schematic <-> PCB sync: every schematic node lands on the same PCB net --
-txt = open(NET).read()
-sch = {}
-chunks = re.split(r'\(net \(code "\d+"\) \(name "([^"]+)"\)', txt)  # same parse as verify_netlists.py
-for i in range(1, len(chunks), 2):
-    name, body = chunks[i], chunks[i + 1]
-    for ref, pin in re.findall(r'\(node \(ref "([^"]+)"\) \(pin "([^"]+)"\)', body):
-        sch[(ref, pin)] = None if name.startswith("unconnected-") else name.lstrip("/")
+sch = {(ref, pin): None if name.startswith("unconnected-") else name.lstrip("/")
+       for name, nodes in parse_netlist(NET).items() for ref, pin, _ in nodes}
 check(len(sch) > 100, f"schematic netlist parsed ({len(sch)} nodes)")
 sch_refs = {r for r, _ in sch}
 pcb_refs = {r for r, _ in pads}
@@ -86,9 +84,16 @@ check(not [s for s in segs if max(TO(s.GetStart().x), TO(s.GetEnd().x)) > 83.4]
       and not [v for v in vias if TO(v.GetPosition().x) > 83.4], "antenna zone copper-free")
 
 # --- KiCad DRC -----------------------------------------------------------------
-pcbnew.ZONE_FILLER(b).Fill(b.Zones())
-pcbnew.WriteDRCReport(b, '/tmp/drc_check.rpt', pcbnew.EDA_UNITS_MILLIMETRES, True)
-rpt = open('/tmp/drc_check.rpt').read()
+with TemporaryDirectory() as tmp:
+    report = Path(tmp) / 'drc.rpt'
+    if hasattr(pcbnew, 'EDA_UNITS_MILLIMETRES'):  # KiCad 7
+        pcbnew.ZONE_FILLER(b).Fill(b.Zones())
+        if not pcbnew.WriteDRCReport(b, str(report), pcbnew.EDA_UNITS_MILLIMETRES, True):
+            sys.exit('Could not write KiCad DRC report')
+    else:
+        subprocess.run(['kicad-cli', 'pcb', 'drc', '--refill-zones', '--all-track-errors',
+                        '--output', str(report), B], check=True)
+    rpt = report.read_text()
 cats = re.findall(r'^\[(\w+)\]', rpt, re.M)
 unc = int(re.search(r'Found (\d+) unconnected', rpt).group(1))
 check(unc == 0, f"DRC: 0 unconnected pads ({unc})")

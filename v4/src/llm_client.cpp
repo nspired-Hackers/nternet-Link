@@ -47,7 +47,8 @@ String LlmClient::post(const String& payload) {
     if (err) {
       result = "ERR:JSON " + String(err.c_str());
     } else {
-      result = doc["choices"][0]["message"]["content"].as<String>();
+      const char* content = doc["choices"][0]["message"]["content"].as<const char*>();
+      result = (content && *content) ? content : "ERR:NO_TEXT_RESPONSE";
     }
   } else {
     String body = http.getString();

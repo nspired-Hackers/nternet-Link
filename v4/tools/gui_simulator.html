@@ -206,49 +206,62 @@ function b64decode(s) {
   }
   return out;
 }
+// The wire carries octets. Convert text only at the endpoints so a D chunk
+// may end in the middle of a UTF-8 character.
+function utf8Bytes(text) {
+  return Array.from(new TextEncoder().encode(text), b => String.fromCharCode(b)).join("");
+}
+function utf8Text(bytes) {
+  return new TextDecoder().decode(Uint8Array.from(bytes, ch => ch.charCodeAt(0)));
+}
 function hex(v, w) { return v.toString(16).toUpperCase().padStart(w, "0"); }
 function encodeFrame(type, seq, payload) {
   const body = type + hex(seq, 2) + "|" + b64encode(payload || "");
   return "~1" + body + "|" + hex(crc16(body), 4) + "\n";
 }
 function parseLine(line) {
-  const start = line.indexOf("~1");
+  const start = line.lastIndexOf("~1");
   if (start < 0) return null;
   const f = line.slice(start + 2);
   const lastBar = f.lastIndexOf("|");
   if (lastBar < 4 || f.length - lastBar !== 5) return null;
   const body = f.slice(0, lastBar);
+  if (!/^[a-zA-Z][0-9a-fA-F]{2}\|/.test(body)) return null;
   const seq = parseInt(body.slice(1, 3), 16);
-  if (crc16(body) !== parseInt(f.slice(lastBar + 1), 16)) return { badSeq: seq };
+  const sum = f.slice(lastBar + 1);
+  if (!/^[0-9a-fA-F]{4}$/.test(sum) || crc16(body) !== parseInt(sum, 16))
+    return { badSeq: seq, badType: body[0] };
   const bar = body.indexOf("|");
   return { type: body[0], seq, payload: b64decode(body.slice(bar + 1)) };
 }
 
 /* === Wire with logging + fault injection ================================== */
 const wire = {
-  corruptNext: false,
+  corruptNext: false, session: 0,
+  later(fn, delay) {
+    const session = this.session;
+    setTimeout(() => { if (session === this.session) fn(); }, delay);
+  },
   deliver(from, raw, handler) {
     let data = raw, corrupted = false;
     if (this.corruptNext) {
       this.corruptNext = false; corrupted = true;
-      const i = Math.floor(data.length / 2);
+      const i = data.length - 2;  // last CRC digit
       data = data.slice(0, i) + (data[i] === "A" ? "B" : "A") + data.slice(i + 1);
     }
     logFrame(from, data, corrupted);
-    setTimeout(() => handler(data), 15);
+    this.later(() => handler(data), 15);
   }
 };
 function logFrame(from, raw, corrupted) {
   const el = document.getElementById("wirelog");
   const p = parseLine(raw.trim());
-  let desc;
-  if (p && !p.badSeq && p.type) {
-    const pay = p.payload.length > 60 ? p.payload.slice(0, 60) + "…" : p.payload;
-    desc = `${p.type}/${p.seq}  ${JSON.stringify(pay)}`;
-  } else desc = raw.trim().slice(0, 70);
-  const cls = corrupted ? "bad" : (from === "calc" ? "tx" : "rx");
   const arrow = from === "calc" ? "calc → esp" : "esp → calc";
-  el.innerHTML += `<span class="meta">${arrow}</span>  <span class="${cls}">${desc}${corrupted ? "  ⚡CORRUPTED" : ""}</span>\n`;
+  const row = document.createElement("span");
+  row.className = corrupted ? "bad" : (from === "calc" ? "tx" : "rx");
+  const desc = p && p.type ? `${p.type}/${p.seq}  ${p.payload.length} bytes` : "invalid frame";
+  row.textContent = `${arrow}  ${desc}${corrupted ? "  ⚡CORRUPTED" : ""}\n`;
+  el.appendChild(row);
   el.scrollTop = el.scrollHeight;
 }
 
@@ -260,24 +273,32 @@ const device = {
   cfg: { "llm.key": "gsk_...simkey", "llm.base": "https://api.groq.com/openai/v1",
          "llm.model": "llama-3.3-70b-versatile" },
   sd: { photos: [], chats: [], files: {}, chatIdx: 1 },
-  chatFile: null, photoIdx: 1, lastCmdSeq: -1,
+  chatFile: null, photoIdx: 1, lastCmdSeq: -1, lastReply: null, lastBody: "", replayed: false,
   networks: ["HomeWiFi(-48dB)", "Ottershack 5G(-61dB)", "CoffeeShop(-77dB)", "eduroam(-82dB)"],
 
-  send(type, payload) {
+  send(type, payload, seq) {
     if (!this.attached) return;
-    wire.deliver("esp", encodeFrame(type, this.txSeq, payload || ""), d => calcClient.onWire(d));
-    this.txSeq = (this.txSeq + 1) % 256;
+    if (seq === undefined) {
+      seq = this.txSeq;
+      this.txSeq = (seq + 1) % 256;
+    }
+    const bytes = type === "D" ? payload : utf8Bytes(payload || "");
+    const frame = encodeFrame(type, seq, bytes);
+    if (type === "S" || type === "E" || type === "X") this.lastReply = {type, seq, frame};
+    wire.deliver("esp", frame, d => calcClient.onWire(d));
   },
   sendBody(bodyText, done) {
     const CHUNK = 360;
+    this.lastBody = bodyText;
+    const bytes = utf8Bytes(bodyText);
     let i = 0;
     const pump = () => {
-      if (i < bodyText.length) {
-        this.send("D", bodyText.slice(i, i + CHUNK));
+      if (i < bytes.length) {
+        this.send("D", bytes.slice(i, i + CHUNK));
         i += CHUNK;
-        setTimeout(pump, 120);
+        wire.later(pump, 120);
       } else {
-        this.send("E", bodyText.length + "," + crc16(bodyText).toString(16));
+        this.send("E", bytes.length + "," + crc16(bytes).toString(16));
         if (done) done();
       }
     };
@@ -295,13 +316,26 @@ const device = {
   handleLine(line) {
     const f = parseLine(line);
     if (!f) return;
-    if (f.badSeq !== undefined && f.type === undefined) { this.send("N", String(f.badSeq)); return; }
-    if (f.type === "H") this.send("h", "NLINK,4.0.0-sim,wifi,cam,sd");
-    else if (f.type === "C") {
-      if (f.seq === this.lastCmdSeq) return;
-      this.lastCmdSeq = f.seq;
-      this.command(f.payload);
+    if (f.badSeq !== undefined) { this.send("N", hex(f.badSeq, 2), f.badSeq); return; }
+    const reply = this.lastReply;
+    if (f.type === "N") {
+      if (!reply || this.replayed || f.payload !== hex(reply.seq, 2)) return;
+      this.replayed = true;
+      if (reply.type === "E") {
+        this.send("A", "");
+        this.sendBody(this.lastBody);
+      } else wire.deliver("esp", reply.frame, d => calcClient.onWire(d));
+      return;
     }
+    if (f.type === "C" && f.seq === this.lastCmdSeq) {
+      if (reply) wire.deliver("esp", reply.frame, d => calcClient.onWire(d));
+      return;
+    }
+    if (f.type !== "H" && f.type !== "C") return;
+    this.lastReply = null; this.lastBody = ""; this.replayed = false;
+    this.lastCmdSeq = f.type === "C" ? f.seq : -1;
+    if (f.type === "H") this.send("h", "NLINK,4.0.0-sim,wifi,cam,sd");
+    else this.command(utf8Text(f.payload));
   },
   newChatFile() {
     const name = `/CHAT/2026-08-11_CHAT_${String(this.sd.chatIdx++).padStart(3, "0")}.TXT`;
@@ -329,12 +363,13 @@ const device = {
     if (cmd === "RESET") { this.busy = false; this.send("S", "OK"); return; }
     if (cmd === "SCAN") {
       this.send("A", "");
-      setTimeout(() => this.send("S", "NETWORKS " + this.networks.join("|")), 900);
+      wire.later(() => this.send("S", "NETWORKS " + this.networks.join("|")), 900);
       return;
     }
     if (cmd.startsWith("WIFI ")) {
+      this.wifi = false; this.ip = "";
       this.send("S", "CONNECTING");
-      setTimeout(() => {
+      wire.later(() => {
         if (this.forceWifiFail) { this.forceWifiFail = false; this.send("S", "WIFI FAIL"); }
         else { this.wifi = true; this.ip = "192.168.1.42"; this.send("S", `WIFI OK ${this.ip}`); }
         renderDev();
@@ -348,7 +383,7 @@ const device = {
     }
     if (cmd.startsWith("CFG GET ")) {
       const k = cmd.slice(8), v = this.cfg[k] || "(unset)";
-      const masked = (k === "llm.key" && v.length > 6) ? v.slice(0, 3) + "..." + v.slice(-4) : v;
+      const masked = k === "llm.key" || k === "wifi.pass" ? (this.cfg[k] ? "******" : "(unset)") : v;
       this.send("S", `CFG ${k}=${masked}`); return;
     }
     if (cmd.startsWith("LS")) {
@@ -373,7 +408,8 @@ const device = {
         renderSd();
         this.send("S", "SAVED " + saved);
       }
-      setTimeout(() => {
+      wire.later(() => {
+        if (!this.wifi) { this.busy = false; this.send("X", "NO_WIFI"); return; }
         if (this.forceApiFail) {
           this.forceApiFail = false; this.busy = false;
           this.send("X", "HTTP 429 rate limited"); return;
@@ -413,7 +449,7 @@ Answer: 42`;
 /* === Calculator client — mirrors calculator/nlink.lua ===================== */
 const calcClient = {
   txSeq: 0, rxLine: "", connected: false, ready: false,
-  body: null, pending: null, retryMs: 2000, maxTries: 3, handlers: {},
+  body: null, pending: null, lastTerminal: null, retryMs: 2000, responseMs: 120000, maxTries: 3, handlers: {},
   onWire(data) {
     for (const ch of data) {
       if (ch === "\n" || ch === "\r") {
@@ -422,63 +458,104 @@ const calcClient = {
       } else this.rxLine += ch;
     }
   },
-  sendFrame(type, payload) {
-    wire.deliver("calc", encodeFrame(type, this.txSeq, payload || ""), d => device.onWire(d));
-    this.txSeq = (this.txSeq + 1) % 256;
+  sendPending() {
+    const p = this.pending;
+    if (p.tries >= this.maxTries) {
+      this.pending = null; this.body = null;
+      this.emit("onError", "NO_RESPONSE (device unplugged?)");
+      return;
+    }
+    ++p.tries; p.sentAt = performance.now();
+    wire.deliver("calc", p.frame, d => device.onWire(d));
+  },
+  begin(type, text) {
+    this.body = null;
+    const seq = this.txSeq;
+    this.txSeq = (seq + 1) % 256;
+    this.pending = {type, seq, frame: encodeFrame(type, seq, utf8Bytes(text)), tries: 0};
+    this.sendPending();
   },
   connect() {
     if (!device.attached) { this.emit("onError", "NOT_CONNECTED"); return; }
-    this.connected = true;
-    this.sendFrame("H", "NLINK,4.0.0");
+    this.connected = true; this.ready = false; this.lastTerminal = null;
+    this.begin("H", "NLINK,4.0.0");
   },
   command(text) {
-    if (!this.connected || !device.attached) { this.emit("onError", "NOT_CONNECTED"); return; }
-    this.body = null;
-    this.pending = { text, sentAt: performance.now(), tries: 1 };
-    this.sendFrame("C", text);
+    if (!this.ready || !device.attached) { this.emit("onError", "NOT_CONNECTED"); return false; }
+    if (this.pending) return false;
+    if (utf8Bytes(text).length > 363) { this.emit("onError", "COMMAND_TOO_LONG"); return false; }
+    this.begin("C", text);
+    return true;
   },
   tick() {
     const p = this.pending;
     if (!p) return;
-    if (performance.now() - p.sentAt > this.retryMs) {
-      if (p.tries >= this.maxTries) {
-        this.pending = null;
-        this.emit("onError", "NO_RESPONSE (device unplugged?)");
-      } else {
-        p.tries++; p.sentAt = performance.now();
-        this.sendFrame("C", p.text);
-      }
+    const elapsed = performance.now() - p.sentAt;
+    if (!p.acked && elapsed > this.retryMs) this.sendPending();
+    else if (p.acked && elapsed > this.responseMs) {
+      this.pending = null; this.body = null;
+      this.emit("onError", "RESPONSE_TIMEOUT");
     }
+  },
+  nak(seq) {
+    wire.deliver("calc", encodeFrame("N", seq, hex(seq, 2)), d => device.onWire(d));
   },
   processLine(line) {
     const f = parseLine(line);
     if (!f) return;
-    if (f.badSeq !== undefined && f.type === undefined) { this.sendFrame("N", String(f.badSeq)); return; }
-    this.handleFrame(f.type, f.payload);
+    if (f.badSeq !== undefined) {
+      if (f.badType === "E") this.body = null;
+      this.nak(f.badSeq);
+      return;
+    }
+    this.handleFrame(f.type, f.type === "D" ? f.payload : utf8Text(f.payload), f.seq);
   },
-  handleFrame(type, payload) {
+  handleFrame(type, payload, seq) {
+    const p = this.pending;
     if (type === "h") {
-      this.ready = true;
+      if (!p || p.type !== "H" || !payload.startsWith("NLINK,")) return;
+      this.ready = true; this.pending = null;
       const parts = payload.split(",");
-      this.emit("onReady", parts[1] || "?", parts.slice(2).join(","));
-    } else if (type === "A") this.pending = null;
-    else if (type === "S") { this.pending = null; this.emit("onStatus", payload); }
-    else if (type === "D") {
-      this.pending = null;
+      this.emit("onReady", parts[1], parts.slice(2).join(","));
+      return;
+    }
+    if (type === "N") {
+      if (p && !p.acked && (seq === p.seq || Number(payload) === p.seq)) this.sendPending();
+      return;
+    }
+    if (!p || p.type !== "C") {
+      if (type === "S" && seq !== this.lastTerminal) this.emit("onStatus", payload);
+      return;
+    }
+    if (seq === this.lastTerminal && ["S", "X", "E"].includes(type)) return;
+    p.acked = true; p.sentAt = performance.now();
+    if (type === "A") {
+      this.lastTerminal = null; this.body = null;
+    } else if (type === "S") {
+      if (payload !== "CONNECTING" && payload !== "PROCESSING" && !payload.startsWith("SAVED ")) {
+        this.pending = null; this.lastTerminal = seq;
+      }
+      this.emit("onStatus", payload);
+    } else if (type === "D") {
+      this.lastTerminal = null;
       this.body = (this.body || "") + payload;
       this.emit("onProgress", this.body.length);
     } else if (type === "E") {
       const m = payload.match(/^(\d+),([0-9a-fA-F]+)$/);
-      const total = m ? +m[1] : NaN, bodyCrc = m ? parseInt(m[2], 16) : NaN;
       const body = this.body || "";
       this.body = null;
-      if (body.length === total && crc16(body) === bodyCrc) this.emit("onResult", body);
-      else this.emit("onError", `BODY_CORRUPT (${body.length}/${total}) — retry`);
+      if (m && body.length === +m[1] && crc16(body) === parseInt(m[2], 16)) {
+        this.pending = null; this.lastTerminal = seq;
+        this.emit("onResult", utf8Text(body));
+      } else if (p.retryEnd === undefined) {
+        p.retryEnd = seq; this.nak(seq);
+      } else if (p.retryEnd !== seq) {
+        this.pending = null; this.lastTerminal = seq;
+        this.emit("onError", "BODY_CORRUPT");
+      }
     } else if (type === "X") {
-      this.pending = null; this.body = null;
+      this.pending = null; this.body = null; this.lastTerminal = seq;
       this.emit("onError", payload);
-    } else if (type === "N") {
-      if (this.pending) this.sendFrame("C", this.pending.text);
     }
   },
   emit(name, ...a) { if (this.handlers[name]) this.handlers[name](...a); }
@@ -769,7 +846,7 @@ function drawHelp(w, top, chatH) {
     ["P", "ping device"],
     ["R", "reconnect serial"],
     ["↑↓", "scroll"],
-    ["esc", "cancel / reset"],
+    ["esc", "discard draft / exit menu"],
   ];
   let y = top + 26;
   for (const [k, desc] of rows) {
@@ -814,7 +891,7 @@ function drawWifi(w, top, chatH) {
         g.fillStyle = UI.accent;
         rr(UI.MARGIN + 3, y + 1, 2, 9, 1); g.fill();
       }
-      const name = n.replace(/\(.*$/, ""), db = (n.match(/\((.*)\)/) || [])[1] || "";
+      const name = n.replace(/\((-?\d+dB)\)$/, ""), db = (n.match(/\((-?\d+dB)\)$/) || [])[1] || "";
       g.fillStyle = sel ? UI.text : UI.muted;
       g.font = UI.sans9;
       g.fillText(name, UI.MARGIN + 10, y + 1);
@@ -894,29 +971,40 @@ calcClient.handlers = {
   },
   onError(err) {
     S.processing = false; S.receiving = 0;
+    if (S.wifiStep === "scanning" || S.wifiStep === "connecting") {
+      S.wifiMode = false; S.wifiStep = "menu";
+    }
     setStatus(err, "err");
   },
 };
 
 function keyHandler(e) {
   const k = e.key;
-  if (["ArrowUp", "ArrowDown", "Enter", "Escape", "Backspace"].includes(k) || k.length === 1)
+  const printable = Array.from(k).length === 1;
+  if (["ArrowUp", "ArrowDown", "Enter", "Escape", "Backspace"].includes(k) || printable)
     e.preventDefault();
 
+  if (calcClient.pending && !S.inputMode && !S.wifiMode && k !== "ArrowUp" && k !== "ArrowDown") {
+    setStatus("Request in progress", "info");
+    return;
+  }
   if (k === "Enter") {
     if (S.wifiMode && S.wifiStep === "list") {
       const sel = S.wifiNetworks[S.wifiSelected] || "";
-      S.wifiSSID = sel.replace(/\(.*$/, "");
+      if (!sel) return;
+      S.wifiSSID = sel.replace(/\(-?\d+dB\)$/, "");
       S.wifiStep = "password"; S.wifiPassword = "";
       paint();
     } else if (S.wifiMode && S.wifiStep === "password") {
-      S.wifiStep = "connecting"; paint();
-      calcClient.command("WIFI " + S.wifiSSID + "\t" + S.wifiPassword);
+      if (!calcClient.command("WIFI " + S.wifiSSID + "\t" + S.wifiPassword)) return;
+      S.wifiPassword = ""; S.wifiStep = "connecting"; paint();
+    } else if (S.wifiMode) {
+      return;
     } else if (S.inputMode) {
       S.inputMode = false;
       if (S.inputText) {
+        if (!calcClient.command("ASK " + S.inputText)) { S.inputMode = true; return; }
         pushMsg({ role: "user", text: S.inputText });
-        calcClient.command("ASK " + S.inputText);
       }
       S.inputText = "";
       paint();
@@ -927,13 +1015,12 @@ function keyHandler(e) {
     }
   } else if (k === "Escape") {
     if (S.showHelp) S.showHelp = false;
-    else if (S.wifiMode) { S.wifiMode = false; S.wifiStep = "menu"; }
+    else if (S.wifiMode) { S.wifiMode = false; S.wifiStep = "menu"; S.wifiPassword = ""; }
     else if (S.inputMode) { S.inputMode = false; S.inputText = ""; }
-    else calcClient.command("RESET");
     setStatus("", "info");
   } else if (k === "Backspace") {
-    if (S.wifiMode && S.wifiStep === "password") S.wifiPassword = S.wifiPassword.slice(0, -1);
-    else if (S.inputMode) S.inputText = S.inputText.slice(0, -1);
+    if (S.wifiMode && S.wifiStep === "password") S.wifiPassword = Array.from(S.wifiPassword).slice(0, -1).join("");
+    else if (S.inputMode) S.inputText = Array.from(S.inputText).slice(0, -1).join("");
     paint();
   } else if (k === "ArrowUp") {
     if (S.wifiMode && S.wifiStep === "list") S.wifiSelected = Math.max(0, S.wifiSelected - 1);
@@ -944,10 +1031,12 @@ function keyHandler(e) {
       S.wifiSelected = Math.min(S.wifiNetworks.length - 1, S.wifiSelected + 1);
     else { S.stickBottom = false; S.scrollPx += 14; }
     paint();
-  } else if (k.length === 1) {
+  } else if (printable) {
     if (S.wifiMode && S.wifiStep === "password") { S.wifiPassword += k; paint(); return; }
     if (S.inputMode) { S.inputText += k; paint(); return; }
+    if (S.wifiMode && S.wifiStep !== "list") return;
     const c = k.toLowerCase();
+    if (S.wifiMode && c !== "w") return;
     if (c === "w") {
       if (!S.deviceConnected) return setStatus("Not connected", "err");
       S.wifiMode = true; S.wifiStep = "scanning"; S.wifiNetworks = [];
@@ -959,9 +1048,9 @@ function keyHandler(e) {
     else if (c === "n") calcClient.command("NEWCHAT");
     else if (c === "h") { S.showHelp = !S.showHelp; paint(); }
     else if (c === "r") {
-      S.deviceConnected = false; S.wifiConnected = false;
+      S.deviceConnected = false;
       setStatus("Rescanning…", "info");
-      setTimeout(() => calcClient.connect(), 600);
+      wire.later(() => calcClient.connect(), 600);
     }
   }
 }
@@ -988,7 +1077,7 @@ function renderDev() {
       (device.wifi ? `<span class="pill ok">wifi ${device.ip}</span>` : `<span class="pill warn">no wifi</span>`)
     : `<span class="pill off">unplugged</span>`;
   document.getElementById("cfgView").textContent =
-    `llm.key=${device.cfg["llm.key"].slice(0, 3)}...${device.cfg["llm.key"].slice(-4)}  ` +
+    `llm.key=${device.cfg["llm.key"] ? "(set)" : "(unset)"}  ` +
     `model=${device.cfg["llm.model"]}`;
 }
 function renderSd() {
@@ -1010,7 +1099,15 @@ document.getElementById("btnAttach").onclick = e => {
   e.target.textContent = device.attached ? "Unplug device" : "Plug in device";
   if (device.attached) calcClient.connect();
   else {
-    S.deviceConnected = false; S.wifiConnected = false; device.wifi = false;
+    ++wire.session;
+    device.rxLine = ""; device.lastCmdSeq = -1; device.busy = false;
+    device.lastReply = null; device.lastBody = "";
+    device.wifi = false; device.ip = "";
+    calcClient.connected = false; calcClient.ready = false;
+    calcClient.rxLine = ""; calcClient.body = null; calcClient.pending = null;
+    S.deviceConnected = false; S.wifiConnected = false;
+    S.wifiMode = false; S.wifiStep = "menu"; S.wifiPassword = "";
+    S.processing = false; S.receiving = 0;
     setStatus("Device disconnected", "err");
   }
   renderDev();

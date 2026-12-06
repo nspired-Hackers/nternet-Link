@@ -1,17 +1,17 @@
 -- Minimal demo app for nlink.lua — proves the V4 protocol end-to-end.
--- Paste nlink.lua above this block in the TI Script Editor (or concatenate
--- the two files when building the .tns).
---
--- Keys: ENTER=photo  T=type question  W=wifi (SCAN then pick via number keys
---       is left to the full app — this demo uses cfg'd wifi)  P=ping
---       N=new chat  R=reconnect  up/down=scroll
+-- In the TI Script Editor paste this file first, then calculator/nlink.lua.
+-- Keys: ENTER=photo  T=question  W=Wi-Fi  K=API key  B=provider base URL
+--       P=ping  N=new chat  R=reconnect  up/down=scroll or select
 
 platform.apilevel = "2.7"
 
 local status = "Starting..."
 local lines = {}
 local scroll = 0
-local inputMode = false
+local mode
+local networks = {}
+local selected = 1
+local link
 local inputText = ""
 local progressPct = nil
 
@@ -39,13 +39,25 @@ local function wrap(text, maxChars)
   return out
 end
 
-local link = NLink.new{
+local handlers = {
   onReady = function(ver, caps)
     setStatus("Connected: fw " .. ver .. " [" .. caps .. "]")
   end,
   onStatus = function(s)
     progressPct = nil
-    setStatus(s)
+    if s:sub(1, 9) == "NETWORKS " then
+      if mode ~= "scan" then return end  -- user may have closed the picker
+      networks = {}
+      for ssid in (s:sub(10) .. "|"):gmatch("(.-)%(%-?%d+dB%)|") do
+        if ssid ~= "" then networks[#networks + 1] = ssid end
+      end
+      selected = 1
+      mode = #networks > 0 and "choose" or nil
+      setStatus(mode and "Up/down to select, ENTER to join" or "No networks found. W to retry")
+    else
+      if s == "CLEARED" then lines, scroll = {}, 0 end
+      setStatus(s)
+    end
   end,
   onProgress = function(got, total)
     if total and total > 0 then
@@ -63,11 +75,15 @@ local link = NLink.new{
   end,
   onError = function(err)
     progressPct = nil
+    if mode == "scan" or mode == "choose" or err == "DISCONNECTED" then
+      mode, inputText = nil, ""
+    end
     setStatus("ERR: " .. err)
   end,
 }
 
 function on.construction()
+  link = NLink.new(handlers)
   timer.start(0.25)
   link:start()
 end
@@ -76,11 +92,29 @@ function on.timer()
   link:tick()
 end
 
+local function edit(kind, prompt)
+  mode, inputText = kind, ""
+  setStatus(prompt)
+end
+
 function on.enterKey()
-  if inputMode then
-    inputMode = false
-    if inputText ~= "" then link:ask(inputText) end
-    inputText = ""
+  if mode == "choose" then
+    edit("password", "Wi-Fi password (empty for open), ENTER to join")
+  elseif mode == "scan" then
+    return
+  elseif mode then
+    local sent
+    if mode == "password" then
+      sent = link:joinWifi(networks[selected], inputText)
+    elseif inputText == "" then
+      mode = nil
+      setStatus("Ready")
+    elseif mode == "question" then
+      sent = link:ask(inputText)
+    else
+      sent = link:cfgSet(mode, inputText)
+    end
+    if sent then mode, inputText = nil, "" end
   else
     link:snap()
   end
@@ -88,17 +122,24 @@ function on.enterKey()
 end
 
 function on.charIn(ch)
-  if inputMode then
+  if mode == "choose" or mode == "scan" then return end
+  if mode then
     inputText = inputText .. ch
-  elseif ch == "t" or ch == "T" then
-    inputMode = true
-    inputText = ""
-    setStatus("Type question, ENTER=send")
-  elseif ch == "p" or ch == "P" then
+  elseif ch:lower() == "w" then
+    mode = "scan"
+    setStatus("Scanning for Wi-Fi...")
+    link:scanWifi()
+  elseif ch:lower() == "k" then
+    edit("llm.key", "API key, ENTER to save")
+  elseif ch:lower() == "b" then
+    edit("llm.base", "Provider base URL, ENTER to save")
+  elseif ch:lower() == "t" then
+    edit("question", "Type question, ENTER to send")
+  elseif ch:lower() == "p" then
     link:ping()
-  elseif ch == "n" or ch == "N" then
+  elseif ch:lower() == "n" then
     link:newChat()
-  elseif ch == "r" or ch == "R" then
+  elseif ch:lower() == "r" then
     setStatus("Reconnecting...")
     link:reconnect()
   end
@@ -106,27 +147,29 @@ function on.charIn(ch)
 end
 
 function on.backspaceKey()
-  if inputMode and #inputText > 0 then
+  if mode and #inputText > 0 then
     inputText = inputText:sub(1, -2)
     platform.window:invalidate()
   end
 end
 
 function on.escapeKey()
-  inputMode = false
-  inputText = ""
-  setStatus("Ready")
+  if mode then
+    mode, inputText = nil, ""
+    setStatus("Ready")
+  end
 end
 
 function on.arrowUp()
-  if scroll > 0 then scroll = scroll - 1 platform.window:invalidate() end
+  if mode == "choose" then selected = math.max(1, selected - 1)
+  elseif not mode then scroll = math.max(0, scroll - 1) end
+  platform.window:invalidate()
 end
 
 function on.arrowDown()
-  if scroll < math.max(0, #lines - 12) then
-    scroll = scroll + 1
-    platform.window:invalidate()
-  end
+  if mode == "choose" then selected = math.min(#networks, selected + 1)
+  elseif not mode then scroll = math.min(math.max(0, #lines - 12), scroll + 1) end
+  platform.window:invalidate()
 end
 
 function on.paint(gc)
@@ -144,8 +187,18 @@ function on.paint(gc)
 
   gc:setColorRGB(0, 0, 0)
   gc:setFont("sansserif", "r", 9)
-  if inputMode then
-    gc:drawString("> " .. inputText .. "_", 6, 32, "top")
+  if mode == "choose" then
+    local first = math.max(1, selected - 11)
+    for i = first, math.min(first + 11, #networks) do
+      gc:drawString((i == selected and "> " or "  ") .. networks[i], 6, 32 + (i - first) * 13, "top")
+    end
+  elseif mode and mode ~= "scan" then
+    local secret = mode == "password" or mode == "llm.key"
+    local display = secret and string.rep("*", #inputText) or inputText
+    gc:drawString("> " .. display .. "_", 6, 32, "top")
+  elseif #lines == 0 then
+    gc:drawString("W: Wi-Fi   K: API key   B: provider URL", 6, 32, "top")
+    gc:drawString("T: ask   ENTER: photo   N: new chat", 6, 47, "top")
   else
     local y = 32
     for i = scroll + 1, math.min(scroll + 12, #lines) do
