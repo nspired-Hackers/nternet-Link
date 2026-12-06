@@ -29,7 +29,12 @@ String LlmClient::post(const String& payload) {
   if (!prov_.hasLlmKey()) return "ERR:NO_API_KEY (set with CFG SET llm.key ...)";
 
   HTTPClient http;
-  http.begin(prov_.config().llmBase + "/chat/completions");
+#if ESP_ARDUINO_VERSION_MAJOR >= 4
+  // Arduino-ESP32 4 requires an explicit trust anchor for HTTPS begin(url).
+  http.useBuiltinCACertBundle();
+#endif
+  if (!http.begin(prov_.config().llmBase + "/chat/completions"))
+    return "ERR:HTTP_BEGIN_FAILED";
   http.addHeader("Content-Type", "application/json");
   http.addHeader("Authorization", "Bearer " + prov_.config().llmKey);
   http.setTimeout(NLINK_HTTP_TIMEOUT_MS);
