@@ -1,6 +1,6 @@
-> **nternet-Link · Version 1 (legacy)** — [← All versions](../README.md) · [V2](../v2/) · [V3](../v3/) · [V4](../v4/)
+> **nternet-Link · Version 1 (legacy)** — [← All versions](../README.md) · [V2](../v2/) · [V3](../v3/) · [V6](../v6/)
 >
-> The original internal-mod proof of concept. Preserved for reference; not recommended to build. Start with V4.
+> The original internal-mod proof of concept. Preserved for reference; not recommended to build. For the current software, see V6.
 
 ---
 
