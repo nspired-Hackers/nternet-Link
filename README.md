@@ -1,114 +1,150 @@
 # nternet-Link
 
-**An open-hardware platform that turns a TI-Nspire graphing calculator into a
-networked handheld terminal.** It adds Wi-Fi, an AI chat/tutor, a camera that
-reads and solves problems, and onboard storage, all through a small plug-in
-device.
+**Open source apps for nLink, the Wi-Fi module for the TI Nspire CX.**
+Plug it into the top of the calculator and your Nspire is online: AI chat, messaging,
+multiplayer games, live data, a terminal, Bluetooth control of your computer, and any
+app the community builds next.
 
-New to the Nspire scene? The spelling "nternet" is intentional. The Nspire's name plays on "inspire", and community projects follow suit by dropping the first letter, like the Ndless jailbreak playing on "endless". nternet is "internet", Nspire style.
+[Website](https://ottercadgh.github.io) · [Discord](https://discord.gg/bBMqzaBu6B) · [Support on Ko-fi](https://ko-fi.com/nspired_hackers)
 
-Over four generations the project grew from a soldered-in modification into a
-clean, reproducible, plug-in platform with a proper communication protocol and
-custom PCBs.
+![nLink, coming soon](docs/img/nlink_coming_soon.jpg)
 
-[Discord](https://discord.gg/bBMqzaBu6B) · [Support on Ko-fi](https://ko-fi.com/nspired_hackers)
+New to the Nspire scene? The spelling "nternet" is intentional. The Nspire's name plays on
+"inspire", and community projects follow suit by dropping the first letter, like the Ndless
+jailbreak playing on "endless". nternet is "internet", Nspire style.
 
-> **Not affiliated with or endorsed by Texas Instruments.** This is an
-> embedded-systems and networking experiment. It is **not** designed or
-> intended for use during exams. Follow your institution's rules.
-
----
-
-## Try the calculator interface in your browser
-
-The V4 calculator UI runs as a live simulator. The on-screen calculator and a
-virtual ESP32 talk over the *real* V4 wire protocol, so you can experiment with
-the whole experience before building anything.
-
-[![nternet-Link V4 GUI simulator](docs/img/simulator.png)](https://ottercadgh.github.io/nternet-Link/v4/tools/gui_simulator.html)
-
-**[Open the live simulator](https://ottercadgh.github.io/nternet-Link/v4/tools/gui_simulator.html)**,
-or download [`v4/tools/gui_simulator.html`](v4/tools/gui_simulator.html) and
-open it in any browser (it runs fully offline).
+> **Not affiliated with or endorsed by Texas Instruments.** This is an embedded systems and
+> networking project. It is **not** designed or intended for use during exams. Follow your
+> institution's rules.
 
 ---
 
-## Which version should I look at?
+## nLink: coming soon
 
-**Build [V4](v4/). It is the current, recommended generation.** The others are
-here as history and reference.
+nLink is a small plug in module made to match the calculator. No battery, no cable, no
+soldering: it runs from the calculator's own power and clicks onto the top edge. It goes on
+sale soon in three colours to match the CX lineup.
 
-| | Version | What it is | Build it? |
-| --- | --- | --- | --- |
-| 🟢 | **[V4](v4/)** | Rewritten firmware, protocol, and UI. Two custom PCBs: a full **camera** stick and a tiny **chat-only** board. Browser simulator, automated tests. | **Yes, start here** |
-| ⚪ | [V3](v3/) | First ESP32-S3 and camera platform, with a host proxy server. | Superseded |
-| ⚪ | [V2](v2/) | First external USB plug-in adapter (ESP32-C3). No calculator mod. | Superseded |
-| ⚪ | [V1](v1/) | The original: an ESP32 soldered *inside* the calculator. | Legacy / reference |
+**[See it on the website](https://ottercadgh.github.io)** and join the
+[Discord](https://discord.gg/bBMqzaBu6B) to hear the moment the first batch is ready.
 
 ---
 
-## How it works
+## The apps
 
+Version 6 (folder [`v6/`](v6/)) is the new app generation, released ahead of the device as
+a **developer preview**. Every app passes its simulator tests; none has been run on the
+final hardware yet, so expect rough edges and please report them.
+
+Every app has a Wi-Fi page: scan a QR code with your phone to put the calculator on a new
+network in seconds. Each app has its own look.
+
+### AI Chat
+The headline app. Ask questions, get step by step help with real math notation, and pick
+your AI provider.
+
+![AI Chat](v6/docs/img/app_ai_chat.png)
+
+### Messenger
+Chat rooms between calculators, anywhere with Wi-Fi.
+
+![Messenger](v6/docs/img/app_messenger.png)
+
+### Arcade
+Pong, Tic Tac Toe, Connect 4 and Battleship, against the calculator or a friend online.
+
+![Arcade](v6/docs/img/app_arcade.png)
+
+### Shell
+A terminal for remote computers.
+
+![Shell](v6/docs/img/app_shell.png)
+
+### Orbit
+Where the International Space Station is right now, and when it passes over you.
+
+![Orbit](v6/docs/img/app_orbit.png)
+
+### Ticker
+Stock and crypto prices with charts.
+
+![Ticker](v6/docs/img/app_ticker.png)
+
+### Deskpad
+Use the calculator's touchpad and keys as a Bluetooth mouse and keyboard for your computer.
+
+![Deskpad](v6/docs/img/app_deskpad.png)
+
+### Weather
+A short, fully commented example app. Copy it to start your own.
+
+![Weather and Wi-Fi setup](v6/docs/img/app_weather.png)
+
+### Launcher and Store
+Install, update and remove apps straight from the calculator. No computer, no cables.
+
+![Store and launcher](v6/docs/img/app_store.png)
+
+---
+
+## How apps work
+
+Apps live on the calculator, in Lua, the language the Nspire already runs. nLink does the
+networking for them: an app asks for something ("fetch this page", "send this message to the
+room") and gets the answer back a moment later.
+
+```lua
+Kit.http{ url = "https://api.example.com/data", done = function(status, text)
+  -- show it on the screen
+end }
 ```
- TI-Nspire  =USB=>  nternet-Link device  =Wi-Fi=>  AI provider
- (keyboard,         (ESP32 + USB bridge             (Groq / OpenAI /
-  screen, Lua)       + camera + SD)                  OpenRouter / local)
-```
 
-The calculator supplies the keyboard and screen and runs a Lua app. The device
-is an ESP32 that bridges USB-serial to Wi-Fi, calls an AI API, drives a camera,
-and stores photos and chat logs on a microSD card. In V4 the two sides speak
-**nlink v1**, a framed protocol with CRC checks and automatic retries.
+nLink has a set of general building blocks any app can use: web pages and JSON APIs, any web
+request with headers and keys, live messages between calculators, raw network connections,
+remote terminals, Bluetooth keyboard and mouse, saved settings, the real time, and request
+signing. Because they are general, most new apps are **only Lua**: no firmware change, no
+rebuild, just a new app in the Store.
+
+The full list of commands is in [`v6/docs/WRITING_APPS.md`](v6/docs/WRITING_APPS.md).
+
+## Make your own app
+
+1. Copy [`v6/calculator/app_weather.lua`](v6/calculator/app_weather.lua). It is short and every part is explained.
+2. Run it in the simulator: `python3 v6/test/run_tests.py` (needs `pip install lupa pillow`).
+3. Share it: open a pull request, or post it in the Discord.
+
+Ideas waiting for someone: sports scores, a dictionary, bus times, a shared whiteboard, a quiz
+game for class reviews.
+
+## What is in this repo
+
+| Folder | What it is |
+|---|---|
+| `v6/calculator/` | The apps, the shared app kit, the launcher and Store, and AI Chat |
+| `v6/calculator/out/` | Ready to load files, one per app plus an all in one |
+| `v6/test/` | The simulator and tests |
+| `v6/docs/` | How to write an app |
+| `v1/` to `v3/` | Earlier hand built generations, kept as history and build guides |
+
+The nLink hardware design is not published. The nLink firmware will be published after the
+device launches.
+
+## Contributing
+
+- **Apps:** pull requests welcome. Keep each app in one file built on `kit.lua`.
+- **Bugs and ideas:** open an issue or bring it to the Discord.
+- **Need a new building block?** Open an issue describing the general feature ("open a WebSocket"), not one app's need.
 
 ---
 
-## Repository layout
+## Earlier generations
 
-```
-README.md          you are here: the project hub
-docs/              shared assets (hub images)
-v1/                Ti-GPT, internal mod (legacy)
-   firmware/       ESP32 .ino
-   calculator/     Lua app + .tns
-v2/                external adapter (docs)
-v3/                ESP32-S3 and camera platform
-   firmware/       ESP32 .ino
-   calculator/     Lua app + .tns
-   server/         host proxy server
-v4/                CURRENT: the full rewrite
-   README.md       tutorial and build guide (start here)
-   src/ include/   ESP32 firmware (C++)
-   calculator/     TI-Nspire Lua client + demo
-   tools/          browser GUI simulator
-   docs/           protocol spec
-   test/           host-side tests
-   hardware/       PCB design + 4 KiCad board variants
-```
+| Folder | Summary |
+|---|---|
+| [`v1/`](v1/) | The original soldered in mod, with the CP2102 hand build guide |
+| [`v2/`](v2/) | The first external plug in adapter |
+| [`v3/`](v3/) | Camera version with a computer side helper |
 
-Each version folder has its own README. New here? Open [`v4/`](v4/).
-
----
-
-## The story
-
-**V1 (2025)** proved the concept by soldering an ESP32 onto the calculator's
-USB lines. **V2** moved all the electronics *outside* into a plug-in adapter,
-with no calculator modification. **V3** jumped to the ESP32-S3 with a camera
-and a host proxy. **V4** is the ground-up rewrite: a reliable checksummed
-protocol, no API keys in the source (they live in the device's flash), support
-for any OpenAI-compatible AI provider, a browser simulator, automated tests,
-and two custom circuit boards.
-
-## Support
-
-nternet-Link is a small side project, built in spare time and shared for free.
-If it's been useful to you and you'd like to chip in, tips go toward parts and
-the first run of ready made cables. No pressure at all, and thank you either way.
+## Support the project
 
 [![Support on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nspired_hackers)
-
-## License and spirit
-
-Open hardware and software. Modify, improve, and share. Built for learning
-about USB, serial protocols, embedded networking, and hardware interfacing.
-
