@@ -26,6 +26,7 @@ Check a capability first with `Kit.has("http")`.
 |---|---|---|---|
 | `fetch` | `JGET <url><tab><paths>` | | Pick values out of a JSON API |
 | `fetch` | `FETCH <url>` | | Read a web page as text |
+| `pic` | `PIC <url><tab><w><tab><h>` | | A JPEG from the web, shrunk to 15 colors for the screen. `app_scroll.lua` shows how to paint it |
 | `http` | `HTTP <METHOD><tab><url><tab><paths><tab><Header: value>...` | `Kit.http{}` | Any web request with headers and a body |
 | `bus` | `BUS JOIN <channel>`, `BUS SEND <channel><tab><text>` | | Live messages between calculators |
 | `sock` | `SOCK OPEN <tcp,tls,udp><tab><host><tab><port>` | | Raw connections, up to four |
