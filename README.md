@@ -110,7 +110,7 @@ The full list of commands is in [`v6/docs/WRITING_APPS.md`](v6/docs/WRITING_APPS
 ## Make your own app
 
 1. Copy [`v6/calculator/app_weather.lua`](v6/calculator/app_weather.lua). It is short and every part is explained.
-2. Run it in the simulator: `python3 v6/test/run_tests.py` (needs `pip install lupa pillow`).
+2. Run it in the simulator: `python3 v6/test/run_tests.py` (needs `pip install lupa pillow qrcode`).
 3. Share it: open a pull request, or post it in the Discord.
 
 Ideas waiting for someone: sports scores, a dictionary, bus times, a shared whiteboard, a quiz
