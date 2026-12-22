@@ -14,7 +14,7 @@ local T = {
   headBg = { 20, 60, 110 }, headText = { 255, 255, 255 }, headFaint = { 170, 200, 240 }, font = "sansserif",
 }
 local URL = "https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s&current_weather=true&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=5"
-local PATHS = "current_weather.temperature,current_weather.windspeed,current_weather.weathercode,daily.temperature_2m_max.*,daily.temperature_2m_min.*"
+local PATHS = "current_weather.temperature,current_weather.windspeed,current_weather.weathercode,daily.temperature_2m_max.*,daily.temperature_2m_min.*,utc_offset_seconds"
 local WORDS = { [0] = "Clear", [1] = "Mostly clear", [2] = "Partly cloudy", [3] = "Cloudy", [45] = "Fog", [51] = "Drizzle", [61] = "Rain",
                 [63] = "Rain", [65] = "Heavy rain", [71] = "Snow", [80] = "Showers", [95] = "Thunderstorm" }
 
@@ -36,7 +36,7 @@ local function refresh()
     S.err = nil
     S.now = { temp = tonumber(f[1]), wind = tonumber(f[2]) or 0, code = tonumber(f[3]) or 0 }
     S.hi, S.lo = numbers(f[4] or ""), numbers(f[5] or "")
-    if Kit.has("time") then Kit.time(function(unix, zone) if unix then S.at = Kit.clock(unix, zone) end end) end
+    if Kit.has("time") then Kit.time(function(unix) if unix then S.at = Kit.clock(unix, (tonumber(f[6]) or 0) / 60) end end) end
   end)
 end
 local function locate()

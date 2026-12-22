@@ -16,12 +16,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # name: (title, version, firmware capabilities it needs, one line blurb)
 APPS = {
     "messenger": ("Messenger", "1.0.0", "bus", "Chat rooms between calculators"),
-    "arcade":    ("Arcade", "1.0.0", "", "Pong, Connect 4, Battleship and more"),
-    "shell":     ("Shell", "1.0.0", "tcp", "SSH and telnet terminal"),
+    "arcade":    ("Arcade", "1.0.1", "", "Pong, Connect 4, Battleship and more"),
+    "shell":     ("Shell", "1.0.1", "tcp", "SSH and telnet terminal"),
     "orbit":     ("Orbit", "1.0.0", "fetch", "Track the space station live"),
     "ticker":    ("Ticker", "1.0.0", "fetch", "Live markets watchlist and charts"),
     "deskpad":   ("Deskpad", "1.0.0", "hid", "Bluetooth mouse and keyboard"),
-    "weather":   ("Weather", "1.0.0", "fetch,time", "Example app: the weather where you are"),
+    "weather":   ("Weather", "1.0.1", "fetch,time", "Example app: the weather where you are"),
 }
 def rd(n): return open(os.path.join(HERE, n), encoding="utf-8").read()
 def crc16(b):

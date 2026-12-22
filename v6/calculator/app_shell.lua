@@ -90,7 +90,7 @@ local function dial(h)
   else connect(h, "") end
 end
 local function newHost()
-  Kit.pick("Connection type", { { "SSH (secure shell)", "ssh" }, { "TCP / telnet (not encrypted)", "tcp" } }, "ssh", function(mode)
+  Kit.pick("Connection type", { { "SSH (secure shell)", "ssh" }, { "TCP / telnet (not encrypted)", "tcp" } }, Kit.has("ssh") and "ssh" or "tcp", function(mode)
     Kit.prompt("Host", "Name or address, for example raspberrypi.local or 192.168.1.20", "", false, function(host)
       host = Kit.trim(host)
       if host == "" then return end

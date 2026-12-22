@@ -420,7 +420,12 @@ end
 local handlers = {}
 function handlers.onConn(up, reason)
   S.conn = up
-  if not up then S.ready = false; pending = {}; Kit.status("Device unplugged: looking for it...", "warn"); appCall("onLink", false)
+  if not up then
+    S.ready, S.scanning = false, false
+    local waiting = pending                        -- tell everyone still waiting for a reply, or they wait forever
+    pending = {}
+    for _, q in pairs(waiting) do for _, cb in ipairs(q) do if cb then cb("error", "UNPLUGGED") end end end
+    Kit.status("Device unplugged: looking for it...", "warn"); appCall("onLink", false)
   else Kit.status("Device found, saying hello...", "info") end
 end
 function handlers.onReady(fw, caps)

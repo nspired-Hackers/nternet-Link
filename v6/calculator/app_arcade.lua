@@ -32,6 +32,7 @@ local function finish(won, draw)
 end
 local function startGame(id, mode, me)
   A.game, A.mode, A.me, A.state, A.over, A.msg = GAMES[id], mode, me, "play", false, ""
+  A.t0 = Kit.now()
   A.game.start()
   Kit.redraw()
 end
@@ -484,6 +485,8 @@ function App.onEvent(text)
   if not ch or not A.code or ch ~= chan() then return end
   local k, d = body:sub(1, 1), body:sub(2)
   if k == "j" and A.state == "host" then
+    Kit.send("BUS SEND " .. chan() .. "\ts" .. A.hostGame); startGame(A.hostGame, "net", 1)
+  elseif k == "j" and A.state == "play" and A.mode == "net" and A.me == 1 and A.hostGame and Kit.now() - A.t0 > 3000 then   -- still asking: they missed the start, so start over together
     Kit.send("BUS SEND " .. chan() .. "\ts" .. A.hostGame); startGame(A.hostGame, "net", 1)
   elseif k == "s" and A.state == "join" and GAMES[d] then startGame(d, "net", 2)
   elseif k == "m" and A.state == "play" and A.mode == "net" then A.game.onMsg(d)
