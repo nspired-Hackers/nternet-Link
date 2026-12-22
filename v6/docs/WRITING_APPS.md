@@ -52,6 +52,13 @@ saves screenshots to `test/shots/`. Add a few checks for your app the same way.
 Add your app to `build_apps.py` (name, version, the capabilities it needs, one line about
 it), run `python3 build_apps.py`, and open a pull request.
 
+## Getting it on the website
+
+The [upload page](https://ottercadgh.github.io/upload/) sends approved apps to a calculator with one click. To propose yours, add a
+line to `../calculator/website/approved_apps.json` in the same pull request: title, script, one short
+sentence, whether it works without the module, and your name with a link. Your name is shown under the
+app. We read the code and try it before it goes on the page.
+
 ## Needs something nternet-Link can't do yet?
 
 Open an issue describing the general building block you need ("open a WebSocket", not
