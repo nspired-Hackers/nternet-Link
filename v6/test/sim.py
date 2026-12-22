@@ -89,11 +89,49 @@ function sim_paint() SIM_DIRTY = false; fam, sty, siz = "sansserif", "r", 9; on.
 function sim_key(name, ...) local f = on[name]; if f then f(...) end end
 '''
 
+def jpick(doc, paths):
+    """The JGET path rules of the firmware (jpick.h): one line per path, '*' joins with commas."""
+    import json
+    def value(v):
+        if v is None: return ""
+        if isinstance(v, str): return v
+        return json.dumps(v, separators=(",", ":"), ensure_ascii=False)
+    def pick(v, path):
+        for i, key in enumerate(path):
+            if key == "*": return ",".join(pick(e, path[i + 1:]) for e in (v if isinstance(v, list) else []))
+            if key.isdigit() and isinstance(v, list): v = v[int(key)] if int(key) < len(v) else None
+            else: v = v.get(key) if isinstance(v, dict) else None
+        return value(v)
+    return "\n".join(pick(doc, p.strip().split(".")) for p in paths.split(","))
+
+def pic_code(img, w, h, colors=15, cap=12000, zoom=100, ax=50, ay=50):
+    """The picture format of the firmware's PIC service, made the simple way (no smoothing, exact runs)."""
+    sw, sh = img.size
+    s = min(w / sw, h / sh) * zoom / 100
+    vw, vh = min(sw, w / s), min(sh, h / s)
+    x, y = (sw - vw) * ax / 100, (sh - vh) * ay / 100
+    img = img.crop((int(x), int(y), int(x + vw), int(y + vh)))
+    s = min(1, s); W, H = max(1, round(vw * s)), max(1, round(vh * s))
+    q = img.convert("RGB").resize((W, H)).quantize(colors, dither=0)
+    px = q.tobytes(); n = max(px) + 1
+    out = bytearray(b"P1 %d %d %d %d %d\n" % (W, H, n, sw, sh)) + bytes(q.getpalette()[:n * 3])
+    def run(what, n):
+        out.extend([what << 4 | n - 1] if n <= 15 else [what << 4 | 15, n - 16])
+    for r in range(H):
+        i = 0
+        while i < W:
+            a = b = 0
+            while r and i + a < W and a < 271 and px[(r - 1) * W + i + a] == px[r * W + i + a]: a += 1
+            while i + b < W and b < 271 and px[r * W + i + b] == px[r * W + i]: b += 1
+            if a >= b: run(15, a); i += a
+            else: run(px[r * W + i], b); i += b
+    return bytes(out) if len(out) <= cap else pic_code(img, w, h, max(2, colors - 4), cap if colors > 2 else 1 << 30)
+
 class Device:
     """Fake nLink firmware: speaks the wire protocol and the app commands."""
     def __init__(self):
         self.out = b""; self.seq = 0; self.sent = []; self.posts = []; self.rx = b""
-        self.nets = ["Home"]; self.cur = "Home"; self.caps = "wifi,chat,multi,fetch,bus,hid,tcp,ssh,post,store,http,sock,kv,time,hash,pin"
+        self.nets = ["Home"]; self.cur = "Home"; self.caps = "wifi,chat,multi,fetch,bus,hid,tcp,ssh,post,store,http,sock,kv,time,hash,pin,pic"
         self.phone = False; self.handlers = []; self.bus = set(); self.hid = False; self.term = None
         self.id = "a1b2"; self.fetch = {}; self.delay_frames = 0
     # --- wire ---
@@ -161,6 +199,7 @@ class Device:
         elif cmd == "PHONE STOP": self.phone = False; self.push("S", "PHONE OFF")
         elif cmd == "WAKE": self.push("S", "CONNECTING"); self.push("S", self.wifi_line())
         elif up.startswith("APPS"): self.apps_cmd(cmd)
+        elif up == "PING": self.push("S", "PONG")
         elif up == "TIME": self.push("S", "TIME 1797751500 -360")
         elif up == "CAPS": self.push("S", "CAPS http=1,sock=1,kv=1,time=1,hash=1,pin=1")
         elif up.startswith("KV SET "): k, v = cmd[7:].split(" ", 1); self.__dict__.setdefault("kv", {})[k] = v; self.push("S", "KV SAVED " + k)
@@ -175,6 +214,10 @@ class Device:
                     if r is None: self.push("A"); self.push("X", "FETCH HTTP 404"); return
                     self.push("A"); self.push("S", "CONNECTING"); self.body(r); return
             self.push("A"); self.push("X", "FETCH NET no route in the simulator: " + key[:60])
+        elif up.startswith("PIC "):
+            f = cmd[4:].split("\t"); self.push("A"); self.push("S", "CONNECTING")
+            r = self.pics(f[0], *[int(v) for v in f[1:]]) if getattr(self, "pics", None) else "NET no route in the simulator"
+            self.push("X", "PIC " + r) if isinstance(r, str) else self.body(r)
         elif up.startswith("BUS JOIN "): self.bus.add(cmd[9:]); self.push("S", "BUS OK " + cmd[9:])
         elif up.startswith("BUS LEAVE "): self.bus.discard(cmd[10:]); self.push("S", "BUS LEFT " + cmd[10:])
         elif up.startswith("BUS SEND "): self.push("S", "BUS SENT"); self.on_bus(*cmd[9:].split("\t", 1))
