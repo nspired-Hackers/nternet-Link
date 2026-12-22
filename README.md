@@ -45,6 +45,16 @@ your AI provider.
 
 ![AI Chat](v6/docs/img/app_ai_chat.png)
 
+### nScroll
+Memes and photos, one per screen, drawn at the calculator's own resolution. Flip through 15
+channels, zoom in to read the small print, or switch to text posts.
+
+![nScroll](v6/docs/img/app_scroll.png)
+
+Pictures come from [Lemmy](https://join-lemmy.org) and text posts from [Bluesky](https://bsky.app),
+with no account needed. Posts marked NSFW or carrying a content label are skipped, but nothing
+else is filtered. Pictures need nLink firmware 5.8 or newer.
+
 ### Messenger
 Chat rooms between calculators, anywhere with Wi-Fi.
 
@@ -79,6 +89,9 @@ Use the calculator's touchpad and keys as a Bluetooth mouse and keyboard for you
 A short, fully commented example app. Copy it to start your own.
 
 ![Weather and Wi-Fi setup](v6/docs/img/app_weather.png)
+
+### Speed test
+Measures the link to nLink and how fast your calculator draws.
 
 ### Launcher and Store
 Install, update and remove apps straight from the calculator. No computer, no cables.
