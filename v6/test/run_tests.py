@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Drives every nLink app in the simulator against the fake device and saves screenshots.
+"""Drives every nternet-Link app in the simulator against the fake device and saves screenshots.
    Run from this folder after  python3 ../calculator/build_apps.py :   python3 run_tests.py"""
 import math, os, sys
 from sim import Sim, Device, Image, jpick, pic_code
@@ -149,7 +149,7 @@ check(any(c.startswith("APPS GET messenger 0") for c in d.sent) and s.ev("Kit.S.
 check(s.ev("SIM_STORE.nl_crc_messenger") is not None, "the app is cached in the document")
 shot(s, "74_launcher_runs_app")
 s.key("escapeKey"); s.run(300)
-check(s.ev("Kit.S.app.name") == "nLink", "esc in an app returns to the launcher")
+check(s.ev("Kit.S.app.name") == "nternet-Link", "esc in an app returns to the launcher")
 n = sum(1 for c in d.sent if c.startswith("APPS GET"))
 s.key("enterKey"); s.run(500)
 check(sum(1 for c in d.sent if c.startswith("APPS GET")) == n and s.ev("Kit.S.app.name") == "Messenger", "opening it again uses the copy already loaded")
@@ -165,12 +165,12 @@ import sim as _sim
 real = "%04X" % _sim.crc16(good)
 d2.apps_cmd = lambda cmd: (d2.push("A"), d2.body("messenger\t%d\t%s\ttitle=Messenger;ver=1.0.0;needs=bus;blurb=x" % (len(good), real))) if cmd == "APPS LIST" else d2.apps_cmd_orig(cmd)
 s2.lua.eval("Kit.page().open")(); s2.run(400); s2.key("enterKey"); s2.run(1500)
-check(s2.ev("Kit.S.app.name") == "nLink" and "did not check out" in s2.ev("Kit.S.status"), "a download that fails its check is refused, not run")
+check(s2.ev("Kit.S.app.name") == "nternet-Link" and "did not check out" in s2.ev("Kit.S.status"), "a download that fails its check is refused, not run")
 
 # ---------------------------------------------------------------- example app + service helpers
 d = device(); d.fetch["open-meteo"] = "21.4\n12.0\n2\n24.1,25.0,22.3,19.8,21.0\n12.2,13.1,11.0,9.4,10.2\n-21600"
 s = Sim(os.path.join(CALC, "nlink_weather.lua"), d); s.run(400); s.key("enterKey"); s.run(1200)
-check(s.has("Austin") and s.has("Partly cloudy") and s.has("updated 01:25"), "the example weather app gets a forecast and the time through the nLink")
+check(s.has("Austin") and s.has("Partly cloudy") and s.has("updated 01:25"), "the example weather app gets a forecast and the time through the nternet-Link")
 shot(s, "80_example_weather")
 s.lua.execute('Kit.http{ method = "POST", url = "https://example.com/api", paths = "a,b", headers = { "X-Key: abc" }, body = string.rep("z", 1500), done = function(st, txt) HT = { st, txt } end }')
 s.run(800)

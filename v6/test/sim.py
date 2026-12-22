@@ -1,4 +1,4 @@
-"""Nspire Lua simulator + fake nLink device for testing the apps on a PC.
+"""Nspire Lua simulator + fake nternet-Link device for testing the apps on a PC.
    Needs: pip install lupa pillow qrcode.   Used by run_tests.py."""
 import base64, math, os, re
 from lupa import lua51
@@ -128,7 +128,7 @@ def pic_code(img, w, h, colors=15, cap=12000, zoom=100, ax=50, ay=50):
     return bytes(out) if len(out) <= cap else pic_code(img, w, h, max(2, colors - 4), cap if colors > 2 else 1 << 30)
 
 class Device:
-    """Fake nLink firmware: speaks the wire protocol and the app commands."""
+    """Fake nternet-Link firmware: speaks the wire protocol and the app commands."""
     def __init__(self):
         self.out = b""; self.seq = 0; self.sent = []; self.posts = []; self.rx = b""
         self.nets = ["Home"]; self.cur = "Home"; self.caps = "wifi,chat,multi,fetch,bus,hid,tcp,ssh,post,store,http,sock,kv,time,hash,pin,pic"
@@ -189,13 +189,13 @@ class Device:
         elif cmd == "PHONE":
             import qrcode
             q = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_L, border=0)
-            q.add_data("WIFI:T:WPA;S:nLink-Setup;P:48213377;;"); q.make()
+            q.add_data("WIFI:T:WPA;S:nternet-Setup;P:48213377;;"); q.make()
             m = q.get_matrix(); n = len(m)
             bits = "".join("1" if c else "0" for row in m for c in row)
             bits += "0" * (-len(bits) % 4)
             hexs = "".join("%X" % int(bits[i:i + 4], 2) for i in range(0, len(bits), 4))
             self.phone = True
-            self.push("S", "PHONE ON nLink-Setup\t48213377\t192.168.4.1"); self.event("PHONE QR %d %s" % (n, hexs))
+            self.push("S", "PHONE ON nternet-Setup\t48213377\t192.168.4.1"); self.event("PHONE QR %d %s" % (n, hexs))
         elif cmd == "PHONE STOP": self.phone = False; self.push("S", "PHONE OFF")
         elif cmd == "WAKE": self.push("S", "CONNECTING"); self.push("S", self.wifi_line())
         elif up.startswith("APPS"): self.apps_cmd(cmd)
@@ -222,7 +222,7 @@ class Device:
         elif up.startswith("BUS LEAVE "): self.bus.discard(cmd[10:]); self.push("S", "BUS LEFT " + cmd[10:])
         elif up.startswith("BUS SEND "): self.push("S", "BUS SENT"); self.on_bus(*cmd[9:].split("\t", 1))
         elif up == "BUS ID": self.push("S", "BUS ID " + self.id)
-        elif up == "HID ON": self.hid = True; self.push("S", "HID ON nLink Deskpad")
+        elif up == "HID ON": self.hid = True; self.push("S", "HID ON nternet Deskpad")
         elif up == "HID OFF": self.hid = False; self.push("S", "HID OFF")
         elif up.startswith("HID "): self.push("S", "OK")
         elif up.startswith("TERM OPEN "):
