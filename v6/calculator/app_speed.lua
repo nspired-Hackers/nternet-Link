@@ -1,7 +1,7 @@
 -- ===========================================================================
--- Speed test: measures the link between the calculator and the nLink, and how
+-- Speed test: measures the link between the calculator and the nternet-Link, and how
 -- fast the calculator can draw a picture made of coloured blocks.
---   The bulk test reads a stored app from the nLink, so install one app first.
+--   The bulk test reads a stored app from the nternet-Link, so install one app first.
 -- ===========================================================================
 do
 local T = {
@@ -36,9 +36,9 @@ local function paintPic(gc)
   end
   p.n = p.n + 1; p.spent = p.spent + Kit.now() - t
 end
--- 2. bulk: pieces of a stored app, straight from the nLink's own storage
+-- 2. bulk: pieces of a stored app, straight from the nternet-Link's own storage
 local function bulkTest()
-  S.step = "Reading data from the nLink"
+  S.step = "Reading data from the nternet-Link"
   Kit.send("APPS LIST", function(kind, data)
     local name, size
     for line in ((kind == "result" and data or "") .. "\n"):gmatch("(.-)\n") do
@@ -63,7 +63,7 @@ end
 -- 1. round trips: the smallest question and answer
 local function start()
   if S.run then return end
-  if not Kit.S.ready then S.note = "Plug in your nLink first" return end
+  if not Kit.S.ready then S.note = "Plug in your nternet-Link first" return end
   S.run, S.ping, S.rate, S.draw, S.note = true, nil, nil, {}, nil
   S.step = "Timing " .. PINGS .. " round trips"
   local n, t0 = 0, Kit.now()
@@ -90,7 +90,7 @@ function Main.paint(gc)
     y = y + 31
   end
   row("Round trip", S.ping and string.format("%.0f ms", S.ping), "question and answer, average of " .. PINGS)
-  row("Link speed", S.rate and string.format("%.0f bytes/s", S.rate), "data from the nLink to the calculator")
+  row("Link speed", S.rate and string.format("%.0f bytes/s", S.rate), "data from the nternet-Link to the calculator")
   for i, z in ipairs(SIZES) do
     local d = S.draw[i]
     row(string.format("Picture, %d x %d", z[1], z[2]), d and string.format("%.0f ms", d),

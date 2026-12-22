@@ -1,6 +1,6 @@
 -- ===========================================================================
 -- Launcher: the one script that stays on the calculator. Apps are files stored
--- on the nLink (firmware cap "store"); this lists them, downloads the one you
+-- on the nternet-Link (firmware cap "store"); this lists them, downloads the one you
 -- pick over the link, checks it, keeps a copy in this document and runs it.
 -- The Store page installs, updates and removes apps over Wi-Fi.
 --   device commands: APPS LIST / CATALOG / INSTALL <name> / REMOVE <name> /
@@ -101,23 +101,23 @@ end
 local function run(a)
   if L.job then return end
   local need = missing(a)
-  if need then Kit.toast("Needs nLink firmware with: " .. need, "err") return end
+  if need then Kit.toast("Needs nternet-Link firmware with: " .. need, "err") return end
   local ld = L.loaded[a.name]
   if ld and ld.crc == a.crc then Kit.openApp(ld.app) return end
   local code, crc
   pcall(function() code = var.recall("nl_code_" .. a.name); crc = var.recall("nl_crc_" .. a.name) end)
   if type(code) == "string" and crc == a.crc and #code == a.bytes then start(a, code) return end
   L.job = { app = a, code = "" }
-  Kit.status("Loading " .. a.title .. " from the nLink...", "info")
+  Kit.status("Loading " .. a.title .. " from the nternet-Link...", "info")
   fetchPiece()
 end
 
 -- ---- installed apps ----
 local Apps = { id = "apps", name = "Apps" }
 local function appRows()
-  local rows = { { kind = "head", text = "ON THIS NLINK   (enter = open, del = remove)" } }
-  if not Kit.S.ready then rows[#rows + 1] = { kind = "note", text = "Looking for your nLink... plug it into the top of the calculator." }
-  elseif L.noStore then rows[#rows + 1] = { kind = "note", text = "This nLink firmware has no app storage. Update it first." }
+  local rows = { { kind = "head", text = "ON YOUR NTERNET-LINK   (enter = open, del = remove)" } }
+  if not Kit.S.ready then rows[#rows + 1] = { kind = "note", text = "Looking for your nternet-Link... plug it into the top of the calculator." }
+  elseif L.noStore then rows[#rows + 1] = { kind = "note", text = "This nternet-Link firmware has no app storage. Update it first." }
   elseif not L.listed then rows[#rows + 1] = { kind = "note", text = "Reading the app list..." }
   elseif #L.apps == 0 then
     rows[#rows + 1] = { kind = "note", text = "No apps installed yet." }
@@ -154,7 +154,7 @@ function Apps.enter()
   if r.act == "run" then run(r.app) elseif r.act == "store" then Kit.goPageId("store") end
 end
 local function remove(a)
-  Kit.confirm("Remove app", "Remove " .. a.title .. " from this nLink? You can install it again from the Store.", function()
+  Kit.confirm("Remove app", "Remove " .. a.title .. " from this nternet-Link? You can install it again from the Store.", function()
     Kit.send("APPS REMOVE " .. a.name, function(kind, data)
       if kind == "error" then Kit.status(tostring(data), "err") else Kit.toast(a.title .. " removed") end
       pcall(function() var.store("nl_code_" .. a.name, ""); var.store("nl_crc_" .. a.name, "") end)
@@ -168,7 +168,7 @@ function Apps.del() local r = appRows()[L.ast.sel]; if r and r.act == "run" then
 local Store = { id = "store", name = "Store" }
 local function storeRows()
   local rows = { { kind = "head", text = "APP STORE   (enter = install or update, del = remove)" } }
-  if L.noStore then rows[#rows + 1] = { kind = "note", text = "This nLink firmware has no app storage. Update it first." }
+  if L.noStore then rows[#rows + 1] = { kind = "note", text = "This nternet-Link firmware has no app storage. Update it first." }
   elseif not L.cat then rows[#rows + 1] = { kind = "note", text = Kit.S.wifi.up and "Getting the list of apps..." or "Connect Wi-Fi first (tab), then come back." }
   elseif L.catErr then rows[#rows + 1] = { kind = "note", text = "Could not reach the store: " .. L.catErr }
   elseif #L.cat == 0 then rows[#rows + 1] = { kind = "note", text = "The store is empty." } end
@@ -208,7 +208,7 @@ function Store.del()
   if have then remove(have) end
 end
 
-local App = { id = "home", name = "nLink", theme = T, pages = { Apps, Store } }
+local App = { id = "home", name = "nternet-Link", theme = T, pages = { Apps, Store } }
 function App.onLink(up) if up then refresh() else L.listed = false; L.job = nil end end
 function App.onWifi(up) if up and Kit.page() == Store then Store.open() end end
 function App.animating() return L.job ~= nil end

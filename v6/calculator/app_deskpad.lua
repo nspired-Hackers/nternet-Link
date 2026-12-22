@@ -26,7 +26,7 @@ local function power(on)
   Kit.send(on and "HID ON" or "HID OFF", function(kind, data)
     if kind == "error" then Kit.status(tostring(data), "err") return end
     D.on = on; D.host = nil
-    Kit.status(on and "Bluetooth on: pair with \"nLink Deskpad\" on your computer" or "Bluetooth off", on and "ok" or "info")
+    Kit.status(on and "Bluetooth on: pair with \"nternet Deskpad\" on your computer" or "Bluetooth off", on and "ok" or "info")
   end)
 end
 
@@ -37,13 +37,13 @@ function Pad.paint(gc)
   local W, H = Kit.W, Kit.H
   local x, y, w, h = padRect()
   Kit.rgb(gc, D.host and T.ok or (D.on and T.warn or T.line)); gc:fillArc(10, Kit.HEADER + 7, 8, 8, 0, 360)
-  Kit.text(gc, D.host and ("Controlling " .. D.host) or (D.on and "Waiting: pair with \"nLink Deskpad\"" or "Bluetooth is off"), 24, Kit.HEADER + 4, T.text, 9, "b")
+  Kit.text(gc, D.host and ("Controlling " .. D.host) or (D.on and "Waiting: pair with \"nternet Deskpad\"" or "Bluetooth is off"), 24, Kit.HEADER + 4, T.text, 9, "b")
   if D.scrollMode then Kit.textR(gc, "SCROLL", W - 10, Kit.HEADER + 5, T.accent, 8, "b") end
   Kit.rgb(gc, T.line); Kit.rrect(gc, x, y, w, h, 10)
   Kit.rgb(gc, T.card); Kit.rrect(gc, x + 1, y + 1, w - 2, h - 2, 9)
   if not D.on then
     Kit.textC(gc, "enter: turn on Bluetooth", W / 2, y + h / 2 - 14, T.accent, 11, "b")
-    Kit.textC(gc, "Then pair your computer with nLink Deskpad.", W / 2, y + h / 2 + 6, T.faint, 8)
+    Kit.textC(gc, "Then pair your computer with nternet Deskpad.", W / 2, y + h / 2 + 6, T.faint, 8)
   else
     Kit.textC(gc, "touchpad: move     click: click", W / 2, y + h / 2 - 16, T.faint, 8)
     Kit.textC(gc, "keys type on the computer", W / 2, y + h / 2 - 4, T.faint, 8)

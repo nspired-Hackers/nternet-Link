@@ -1,6 +1,6 @@
 -- nlink.lua  V5  client library for the nlink wire protocol v1
 -- Runs on TI-Nspire (Lua, ASI API, no Ndless). Talks to the nternet-Link V5
--- nLink module over the calculator's USB port.
+-- nternet-Link module over the calculator's USB port.
 --
 -- V5 changes vs V4 (all proven on hardware with usbtest rev 3):
 --   * scan immediately AND from the ASI state listener AND on a 5 s retry

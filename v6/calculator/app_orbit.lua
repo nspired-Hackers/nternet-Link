@@ -98,7 +98,7 @@ local function setFix(lat, lon, alt, vel, vis, ts)
 end
 local function poll()
   if O.polling or not Kit.S.ready then return end
-  if not Kit.has("fetch") then O.err = "This firmware cannot fetch web data: update nLink" return end
+  if not Kit.has("fetch") then O.err = "This firmware cannot fetch web data: update nternet-Link" return end
   O.polling, O.lastPoll = true, Kit.now()
   Kit.send("JGET " .. ISS_URL .. "\tlatitude,longitude,altitude,velocity,visibility,timestamp", function(kind, data)
     O.polling = false

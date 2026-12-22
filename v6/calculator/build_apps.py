@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the calculator scripts from the sources in this folder.
 
-  out/nlink_launcher.lua    THE script for the calculator: lists the apps stored on the nLink,
+  out/nlink_launcher.lua    THE script for the calculator: lists the apps stored on the nternet-Link,
                             loads and runs them, and has the Store page (install / update / remove)
   catalog/                  what the Store downloads: catalog.txt + one <name>.lua per app.
                             Put this folder where NLINK_APPS_SOURCE (appstore.h) points.
@@ -65,12 +65,12 @@ def wr(folder, name, body):
     print("%-8s %-24s %7d bytes" % (folder, name, len(data)))
     return data
 
-wr("out", "nlink_launcher.lua", HEAD + "-- nLink launcher. Put THIS in the calculator document. Built by build_apps.py\n\n" + base + rd("launcher.lua"))
-wr("out", "nlink_apps.lua", HEAD + "-- nLink apps: all apps in one script (home screen). Built by build_apps.py\n\n" + base
+wr("out", "nlink_launcher.lua", HEAD + "-- nternet-Link launcher. Put THIS in the calculator document. Built by build_apps.py\n\n" + base + rd("launcher.lua"))
+wr("out", "nlink_apps.lua", HEAD + "-- nternet-Link apps: all apps in one script (home screen). Built by build_apps.py\n\n" + base
    + "\n".join(rd("app_%s.lua" % a) for a in APPS))
 lines = []
 for a, (title, ver, needs, blurb) in APPS.items():
-    wr("out", "nlink_%s.lua" % a, HEAD + "-- nLink %s, standalone. Built by build_apps.py\n\n" % a + base + rd("app_%s.lua" % a))
+    wr("out", "nlink_%s.lua" % a, HEAD + "-- nternet-Link %s, standalone. Built by build_apps.py\n\n" % a + base + rd("app_%s.lua" % a))
     header = "title=%s;ver=%s;needs=%s;blurb=%s" % (title, ver, needs, blurb)
     data = wr("catalog", a + ".lua", "--@app " + header + "\n" + minify(rd("app_%s.lua" % a)))
     lines.append("%s\t%d\t%04X\t%s" % (a, len(data), crc16(data), header))

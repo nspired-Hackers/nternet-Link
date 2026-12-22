@@ -1,6 +1,6 @@
 -- ===========================================================================
 -- Weather: a small EXAMPLE app. Copy this file to start your own.
--- It shows the whole pattern: a theme, pages, a web request through the nLink,
+-- It shows the whole pattern: a theme, pages, a web request through the nternet-Link,
 -- the clock, saved settings, and registering with the kit.
 --   Needs firmware capabilities: fetch (JGET) and time.
 --   Data: open-meteo.com (free, no key). Location: ip-api.com, or type it in.
@@ -24,7 +24,7 @@ local S = { lat = nil, lon = nil, place = "", now = nil, hi = {}, lo = {}, at = 
 local function shown(c) return S.fahrenheit and (c * 9 / 5 + 32) or c end
 local function numbers(csv) local t = {}; for v in (csv .. ","):gmatch("([^,]*),") do t[#t + 1] = tonumber(v) end return t end
 
--- 3. Talking to the internet: ask the nLink, get the answer in a callback.
+-- 3. Talking to the internet: ask the nternet-Link, get the answer in a callback.
 local function refresh()
   if S.busy or not Kit.S.ready or not S.lat then return end
   S.busy = true
@@ -94,7 +94,7 @@ function App.open()                                           -- runs each time 
   S.lat, S.lon, S.place = Kit.load("wx_lat"), Kit.load("wx_lon"), Kit.load("wx_place", "")
   S.fahrenheit = tonumber(Kit.load("wx_f", 0)) == 1
 end
-function App.onLink(up) if up then refresh() end end          -- the nLink was plugged in (or the app opened while it was)
+function App.onLink(up) if up then refresh() end end          -- the nternet-Link was plugged in (or the app opened while it was)
 function App.onWifi(up) if up then refresh() end end          -- Wi-Fi came up
 App.menu = {                                                  -- extra items in the calculator's menu key
   { "Find my location", function() locate() end },

@@ -46,7 +46,7 @@ local EACH = { "feed.%d.post.labels.*.val", "feed.%d.post.author.labels.*.val", 
                "feed.%d.post.record.text", "feed.%d.post.cid" }
 -- Photo descriptions can be long and a reply stops at 6000 bytes, so they go last.
 local LAST = { "feed.%d.post.embed.images.0.alt", "feed.%d.post.cid" }
-local MAX_CMD = 1080            -- the nLink drops longer command lines
+local MAX_CMD = 1080            -- the nternet-Link drops longer command lines
 local PER_PAGE = 4              -- posts per request, when the command has room for them
 local AHEAD = 4                 -- load more when fewer than this many posts are left
 local KEEP = 60                 -- posts kept to scroll back through
@@ -306,7 +306,7 @@ function Feed.paint(gc)
   local W, H = Kit.W, Kit.H
   local p = S.posts[S.at]
   if not p then
-    local msg = S.err or (not Kit.S.ready and "Plug in your nLink") or (S.ended and "Nothing to show in this feed right now") or "Loading " .. FEEDS[S.feed][1] .. "..."
+    local msg = S.err or (not Kit.S.ready and "Plug in your nternet-Link") or (S.ended and "Nothing to show in this feed right now") or "Loading " .. FEEDS[S.feed][1] .. "..."
     local hint = (S.err or S.ended) and "enter: try again     right: next feed" or (Kit.S.ready and not Kit.S.wifi.up and "Not on Wi-Fi yet? Press shift + tab") or ""
     gc:setFont("sansserif", "b", 11)
     Kit.textC(gc, Kit.fit(gc, msg, W - 20), W / 2, 90, S.err and T.err or T.muted, 11, "b")
@@ -499,7 +499,7 @@ local function getPic(p, zoom)
       data = tostring(data)
       if data:find("UNPLUGGED", 1, true) or data:find("TIMED OUT", 1, true) or data:find("NO RESPONSE", 1, true) or data:find("PIC NET", 1, true) then
         M.err, M.errT = "The picture did not arrive", Kit.now()          -- worth another try in a moment
-      elseif not p.small then p.small = true                             -- too big for the nLink's memory: ask for a smaller original
+      elseif not p.small then p.small = true                             -- too big for the nternet-Link's memory: ask for a smaller original
       else p.bad = true; if zoom then M.zoom = nil; p.bad = nil; p.noZoom = true end end
     elseif q == M.q then
       M.err = nil
@@ -631,7 +631,7 @@ function Memes.paint(gc)
     M.paintMs = Kit.now() - t0
   else
     local old = Kit.S.ready and not Kit.has("pic")
-    local msg = not Kit.S.ready and "Plug in your nLink" or old and "Pictures need nLink firmware 5.8 or newer" or M.err
+    local msg = not Kit.S.ready and "Plug in your nternet-Link" or old and "Pictures need firmware 5.8 or newer" or M.err
                 or (M.ended and not p and "That was every meme. Nice work.") or "Loading " .. CHANNELS[M.ch][1] .. "..."
     gc:setFont("sansserif", "b", 11)
     Kit.textC(gc, Kit.fit(gc, msg, W - 20), W / 2, 78, M.err and T.err or T.muted, 11, "b")
