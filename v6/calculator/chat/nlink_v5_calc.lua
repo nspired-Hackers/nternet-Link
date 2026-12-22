@@ -4,7 +4,7 @@ platform.apilevel = "2.7"
 
 -- nlink.lua  V5  client library for the nlink wire protocol v1
 -- Runs on TI-Nspire (Lua, ASI API, no Ndless). Talks to the nternet-Link V5
--- nLink module over the calculator's USB port.
+-- nternet-Link module over the calculator's USB port.
 --
 -- V5 changes vs V4 (all proven on hardware with usbtest rev 3):
 --   * scan immediately AND from the ASI state listener AND on a 5 s retry
@@ -2665,7 +2665,7 @@ end
 local function phoneOn(rest)
   local name, pw, ip = rest:match("^([^\t]*)\t([^\t]*)\t(.*)$")
   local qr = S.phone and S.phone.qr
-  S.phone = { name = name or "nLink-Setup", pass = pw or "", ip = ip or "192.168.4.1", qr = qr }
+  S.phone = { name = name or "nternet-Setup", pass = pw or "", ip = ip or "192.168.4.1", qr = qr }
   S.wifiSel, S.aiSel, S.wifiTop, S.aiTop = 1, 1, 0, 0     -- scroll up so the instructions show
   setStatus("Phone setup is on", "ok")
 end
@@ -2838,7 +2838,7 @@ local linkHandlers = {
     elseif text:sub(1, 9) == "PHONE QR " then
       local qr = parseQr(text:sub(10))
       if qr then
-        S.phone = S.phone or { name = "nLink-Setup", pass = "", ip = "192.168.4.1" }
+        S.phone = S.phone or { name = "nternet-Setup", pass = "", ip = "192.168.4.1" }
         S.phone.qr = qr
         S.qrShow = { born = nowMs() }
       end

@@ -1538,7 +1538,7 @@ end
 local function phoneOn(rest)
   local name, pw, ip = rest:match("^([^\t]*)\t([^\t]*)\t(.*)$")
   local qr = S.phone and S.phone.qr
-  S.phone = { name = name or "nLink-Setup", pass = pw or "", ip = ip or "192.168.4.1", qr = qr }
+  S.phone = { name = name or "nternet-Setup", pass = pw or "", ip = ip or "192.168.4.1", qr = qr }
   S.wifiSel, S.aiSel, S.wifiTop, S.aiTop = 1, 1, 0, 0     -- scroll up so the instructions show
   setStatus("Phone setup is on", "ok")
 end
@@ -1711,7 +1711,7 @@ local linkHandlers = {
     elseif text:sub(1, 9) == "PHONE QR " then
       local qr = parseQr(text:sub(10))
       if qr then
-        S.phone = S.phone or { name = "nLink-Setup", pass = "", ip = "192.168.4.1" }
+        S.phone = S.phone or { name = "nternet-Setup", pass = "", ip = "192.168.4.1" }
         S.phone.qr = qr
         S.qrShow = { born = nowMs() }
       end

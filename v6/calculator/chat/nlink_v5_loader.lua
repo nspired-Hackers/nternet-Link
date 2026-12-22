@@ -5,7 +5,7 @@ platform.apilevel = "2.7"
 
 -- nlink.lua  V5  client library for the nlink wire protocol v1
 -- Runs on TI-Nspire (Lua, ASI API, no Ndless). Talks to the nternet-Link V5
--- nLink module over the calculator's USB port.
+-- nternet-Link module over the calculator's USB port.
 --
 -- V5 changes vs V4 (all proven on hardware with usbtest rev 3):
 --   * scan immediately AND from the ASI state listener AND on a 5 s retry
@@ -643,7 +643,7 @@ local function paint(gc)
     line(L.msg)
     if L.state == "wait" and not cache then
       gc:setColorRGB(210, 210, 210)
-      line("Plug in the nternet-Link board with the nLink cable.")
+      line("Plug in the nternet-Link into the top of the calculator.")
       line("The calculator app is stored on the board.")
     end
   end
