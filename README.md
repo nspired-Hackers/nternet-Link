@@ -1,13 +1,13 @@
-# nternet-Link
+# nternet-Link: Wi-Fi, AI chat and apps for the TI-Nspire CX
 
-**Open source apps for nLink, the Wi-Fi module for the TI Nspire CX.**
+**nternet-Link is a plug in Wi-Fi module, and a set of open source apps, for the TI-Nspire CX and CX II graphing calculators.**
 Plug it into the top of the calculator and your Nspire is online: AI chat, messaging,
 multiplayer games, live data, a terminal, Bluetooth control of your computer, and any
 app the community builds next.
 
 [Website](https://ottercadgh.github.io) · [Discord](https://discord.gg/bBMqzaBu6B) · [Support on Ko-fi](https://ko-fi.com/nspired_hackers)
 
-![nLink, coming soon](docs/img/nlink_coming_soon.jpg)
+![nternet-Link, coming soon](docs/img/nternet_link_coming_soon.jpg)
 
 New to the Nspire scene? The spelling "nternet" is intentional. The Nspire's name plays on
 "inspire", and community projects follow suit by dropping the first letter, like the Ndless
@@ -19,9 +19,9 @@ jailbreak playing on "endless". nternet is "internet", Nspire style.
 
 ---
 
-## nLink: coming soon
+## The module: coming soon
 
-nLink is a small plug in module made to match the calculator. No battery, no cable, no
+nternet-Link is a small plug in module made to match the calculator. No battery, no cable, no
 soldering: it runs from the calculator's own power and clicks onto the top edge. It goes on
 sale soon in three colours to match the CX lineup.
 
@@ -53,7 +53,7 @@ channels, zoom in to read the small print, or switch to text posts.
 
 Fresh pictures come live from [Lemmy](https://join-lemmy.org) and text posts from [Bluesky](https://bsky.app),
 with no account needed. Posts marked NSFW or carrying a content label are skipped, but nothing
-else is filtered. Pictures need nLink firmware 5.8 or newer.
+else is filtered. Pictures need nternet-Link firmware 5.8 or newer.
 
 ### Messenger
 Chat rooms between calculators, anywhere with Wi-Fi.
@@ -91,7 +91,7 @@ A short, fully commented example app. Copy it to start your own.
 ![Weather and Wi-Fi setup](v6/docs/img/app_weather.png)
 
 ### Speed test
-Measures the link to nLink and how fast your calculator draws.
+Measures the link to nternet-Link and how fast your calculator draws.
 
 ### Launcher and Store
 Install, update and remove apps straight from the calculator. No computer, no cables.
@@ -102,7 +102,7 @@ Install, update and remove apps straight from the calculator. No computer, no ca
 
 ## How apps work
 
-Apps live on the calculator, in Lua, the language the Nspire already runs. nLink does the
+Apps live on the calculator, in Lua, the language the Nspire already runs. nternet-Link does the
 networking for them: an app asks for something ("fetch this page", "send this message to the
 room") and gets the answer back a moment later.
 
@@ -112,7 +112,7 @@ Kit.http{ url = "https://api.example.com/data", done = function(status, text)
 end }
 ```
 
-nLink has a set of general building blocks any app can use: web pages and JSON APIs, any web
+nternet-Link has a set of general building blocks any app can use: web pages and JSON APIs, any web
 request with headers and keys, live messages between calculators, raw network connections,
 remote terminals, Bluetooth keyboard and mouse, saved settings, the real time, and request
 signing. Because they are general, most new apps are **only Lua**: no firmware change, no
@@ -139,8 +139,39 @@ game for class reviews.
 | `v6/docs/` | How to write an app |
 | `v1/` to `v3/` | Earlier hand built generations, kept as history and build guides |
 
-The nLink hardware design is not published. The nLink firmware will be published after the
+The nternet-Link hardware design is not published. The nternet-Link firmware will be published after the
 device launches.
+
+## Questions
+
+**Can a TI-Nspire CX connect to the internet?**
+Not on its own. The TI-Nspire CX and CX II have no built in internet access, and TI's own wireless adapter links calculators to a teacher's classroom system, not to the web. nternet-Link is a small module that plugs into the top of the calculator and puts it on ordinary Wi-Fi.
+
+**Can you use ChatGPT on a TI-Nspire?**
+Yes, with nternet-Link. Its AI Chat app talks to ChatGPT, Claude, Gemini, Groq or OpenRouter from the calculator screen. You use your own key from the AI service you pick, and some of them have a free tier.
+
+**Which calculators does nternet-Link work with?**
+It is made for the color TI-Nspire CX family: CX, CX CAS, CX II and CX II CAS. The apps need calculator software 4.5 or newer. It does not fit the TI-84 or the older black and white TI-Nspire.
+
+**Do I need to jailbreak the calculator?**
+No. nternet-Link apps are written in Lua, a language the calculator already runs. There is no Ndless and nothing to unlock.
+
+**Does nternet-Link need a battery or charging?**
+No. It runs from the calculator's own power.
+
+**Can I use nternet-Link on a test?**
+No. nternet-Link is not designed or intended for exams. Take it off and follow your school's and the exam's rules.
+
+**When can I buy nternet-Link, and what does it cost?**
+It is coming soon, and the price has not been announced. Join the Discord to hear when the first batch is ready. The apps are free and open source today.
+
+**Why is it spelled nternet-Link?**
+The missing i is on purpose. The Nspire is a play on "inspire" without its first letter, and community projects follow suit. Say it like "internet link".
+
+**Is nternet-Link the same as N-Link or TI-Nspire Computer Link?**
+No. N-Link and TI's Computer Link are computer programs for moving files to a calculator over USB. nternet-Link is hardware that gives the calculator Wi-Fi.
+
+More: [Wi-Fi on a TI-Nspire CX](https://ottercadgh.github.io/ti-nspire-wifi/) · [ChatGPT on a TI-Nspire CX](https://ottercadgh.github.io/ti-nspire-chatgpt/)
 
 ## Contributing
 
