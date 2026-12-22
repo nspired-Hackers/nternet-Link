@@ -1,7 +1,7 @@
 messenger	12172	F8C3	title=Messenger;ver=1.0.0;needs=bus;blurb=Chat rooms between calculators
-arcade	20607	F346	title=Arcade;ver=1.0.0;needs=;blurb=Pong, Connect 4, Battleship and more
-shell	9722	6D75	title=Shell;ver=1.0.0;needs=tcp;blurb=SSH and telnet terminal
+arcade	20832	8118	title=Arcade;ver=1.0.1;needs=;blurb=Pong, Connect 4, Battleship and more
+shell	9750	FCC6	title=Shell;ver=1.0.1;needs=tcp;blurb=SSH and telnet terminal
 orbit	12491	5087	title=Orbit;ver=1.0.0;needs=fetch;blurb=Track the space station live
 ticker	9260	74F6	title=Ticker;ver=1.0.0;needs=fetch;blurb=Live markets watchlist and charts
 deskpad	8942	CFDE	title=Deskpad;ver=1.0.0;needs=hid;blurb=Bluetooth mouse and keyboard
-weather	5114	116E	title=Weather;ver=1.0.0;needs=fetch,time;blurb=Example app: the weather where you are
+weather	5149	3A09	title=Weather;ver=1.0.1;needs=fetch,time;blurb=Example app: the weather where you are

@@ -1,4 +1,4 @@
---@app title=Shell;ver=1.0.0;needs=tcp;blurb=SSH and telnet terminal
+--@app title=Shell;ver=1.0.1;needs=tcp;blurb=SSH and telnet terminal
 do
 local T = {
 bg = { 2, 11, 5 }, card = { 8, 34, 16 }, card2 = { 14, 60, 28 }, line = { 30, 120, 60 },
@@ -82,7 +82,7 @@ Kit.prompt("Password for " .. h.user .. "@" .. h.host, "Sent to your nLink only.
 else connect(h, "") end
 end
 local function newHost()
-Kit.pick("Connection type", { { "SSH (secure shell)", "ssh" }, { "TCP / telnet (not encrypted)", "tcp" } }, "ssh", function(mode)
+Kit.pick("Connection type", { { "SSH (secure shell)", "ssh" }, { "TCP / telnet (not encrypted)", "tcp" } }, Kit.has("ssh") and "ssh" or "tcp", function(mode)
 Kit.prompt("Host", "Name or address, for example raspberrypi.local or 192.168.1.20", "", false, function(host)
 host = Kit.trim(host)
 if host == "" then return end

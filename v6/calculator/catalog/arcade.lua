@@ -1,4 +1,4 @@
---@app title=Arcade;ver=1.0.0;needs=;blurb=Pong, Connect 4, Battleship and more
+--@app title=Arcade;ver=1.0.1;needs=;blurb=Pong, Connect 4, Battleship and more
 do
 local T = {
 bg = { 7, 5, 26 }, card = { 24, 20, 60 }, card2 = { 44, 36, 100 }, line = { 80, 70, 150 },
@@ -26,6 +26,7 @@ Kit.save("arc_w", A.wins); Kit.save("arc_l", A.losses)
 end
 local function startGame(id, mode, me)
 A.game, A.mode, A.me, A.state, A.over, A.msg = GAMES[id], mode, me, "play", false, ""
+A.t0 = Kit.now()
 A.game.start()
 Kit.redraw()
 end
@@ -459,6 +460,8 @@ local ch, _, body = text:match("^BUS ([^\t]*)\t([^\t]*)\t(.*)$")
 if not ch or not A.code or ch ~= chan() then return end
 local k, d = body:sub(1, 1), body:sub(2)
 if k == "j" and A.state == "host" then
+Kit.send("BUS SEND " .. chan() .. "\ts" .. A.hostGame); startGame(A.hostGame, "net", 1)
+elseif k == "j" and A.state == "play" and A.mode == "net" and A.me == 1 and A.hostGame and Kit.now() - A.t0 > 3000 then
 Kit.send("BUS SEND " .. chan() .. "\ts" .. A.hostGame); startGame(A.hostGame, "net", 1)
 elseif k == "s" and A.state == "join" and GAMES[d] then startGame(d, "net", 2)
 elseif k == "m" and A.state == "play" and A.mode == "net" then A.game.onMsg(d)
