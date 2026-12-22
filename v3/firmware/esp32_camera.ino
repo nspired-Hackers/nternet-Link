@@ -282,7 +282,7 @@ String sendToVisionAPI(String &base64Image) {
   http.addHeader("Authorization", "Bearer " + String(groqApiKey));
   http.setTimeout(30000);
 
-  String payload = "{\"model\":\"meta-llama/llama-4-maverick-17b-128e-instruct\",";
+  String payload = "{\"model\":\"qwen/qwen3.8-27b\",";
   payload += "\"max_tokens\":4096,";
   payload += "\"messages\":[{\"role\":\"user\",\"content\":[";
   payload += "{\"type\":\"image_url\",\"image_url\":{\"url\":\"data:image/jpeg;base64," + base64Image + "\"}},";
@@ -348,7 +348,7 @@ String sendTextQuery(String &question) {
   http.addHeader("Authorization", "Bearer " + String(groqApiKey));
   http.setTimeout(30000);
 
-  String payload = "{\"model\":\"llama-3.3-70b-versatile\",";
+  String payload = "{\"model\":\"openai/gpt-oss-120b\",";
   payload += "\"max_tokens\":4096,";
   payload += "\"messages\":[";
 
