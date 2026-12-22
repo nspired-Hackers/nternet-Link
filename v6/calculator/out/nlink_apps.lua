@@ -865,7 +865,12 @@ end
 local handlers = {}
 function handlers.onConn(up, reason)
   S.conn = up
-  if not up then S.ready = false; pending = {}; Kit.status("Device unplugged: looking for it...", "warn"); appCall("onLink", false)
+  if not up then
+    S.ready, S.scanning = false, false
+    local waiting = pending                        -- tell everyone still waiting for a reply, or they wait forever
+    pending = {}
+    for _, q in pairs(waiting) do for _, cb in ipairs(q) do if cb then cb("error", "UNPLUGGED") end end end
+    Kit.status("Device unplugged: looking for it...", "warn"); appCall("onLink", false)
   else Kit.status("Device found, saying hello...", "info") end
 end
 function handlers.onReady(fw, caps)
@@ -1615,6 +1620,7 @@ local function finish(won, draw)
 end
 local function startGame(id, mode, me)
   A.game, A.mode, A.me, A.state, A.over, A.msg = GAMES[id], mode, me, "play", false, ""
+  A.t0 = Kit.now()
   A.game.start()
   Kit.redraw()
 end
@@ -2068,6 +2074,8 @@ function App.onEvent(text)
   local k, d = body:sub(1, 1), body:sub(2)
   if k == "j" and A.state == "host" then
     Kit.send("BUS SEND " .. chan() .. "\ts" .. A.hostGame); startGame(A.hostGame, "net", 1)
+  elseif k == "j" and A.state == "play" and A.mode == "net" and A.me == 1 and A.hostGame and Kit.now() - A.t0 > 3000 then   -- still asking: they missed the start, so start over together
+    Kit.send("BUS SEND " .. chan() .. "\ts" .. A.hostGame); startGame(A.hostGame, "net", 1)
   elseif k == "s" and A.state == "join" and GAMES[d] then startGame(d, "net", 2)
   elseif k == "m" and A.state == "play" and A.mode == "net" then A.game.onMsg(d)
   elseif k == "r" and A.state == "play" and A.over then
@@ -2173,7 +2181,7 @@ local function dial(h)
   else connect(h, "") end
 end
 local function newHost()
-  Kit.pick("Connection type", { { "SSH (secure shell)", "ssh" }, { "TCP / telnet (not encrypted)", "tcp" } }, "ssh", function(mode)
+  Kit.pick("Connection type", { { "SSH (secure shell)", "ssh" }, { "TCP / telnet (not encrypted)", "tcp" } }, Kit.has("ssh") and "ssh" or "tcp", function(mode)
     Kit.prompt("Host", "Name or address, for example raspberrypi.local or 192.168.1.20", "", false, function(host)
       host = Kit.trim(host)
       if host == "" then return end
@@ -2940,7 +2948,7 @@ local T = {
   headBg = { 20, 60, 110 }, headText = { 255, 255, 255 }, headFaint = { 170, 200, 240 }, font = "sansserif",
 }
 local URL = "https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s&current_weather=true&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=5"
-local PATHS = "current_weather.temperature,current_weather.windspeed,current_weather.weathercode,daily.temperature_2m_max.*,daily.temperature_2m_min.*"
+local PATHS = "current_weather.temperature,current_weather.windspeed,current_weather.weathercode,daily.temperature_2m_max.*,daily.temperature_2m_min.*,utc_offset_seconds"
 local WORDS = { [0] = "Clear", [1] = "Mostly clear", [2] = "Partly cloudy", [3] = "Cloudy", [45] = "Fog", [51] = "Drizzle", [61] = "Rain",
                 [63] = "Rain", [65] = "Heavy rain", [71] = "Snow", [80] = "Showers", [95] = "Thunderstorm" }
 
@@ -2962,7 +2970,7 @@ local function refresh()
     S.err = nil
     S.now = { temp = tonumber(f[1]), wind = tonumber(f[2]) or 0, code = tonumber(f[3]) or 0 }
     S.hi, S.lo = numbers(f[4] or ""), numbers(f[5] or "")
-    if Kit.has("time") then Kit.time(function(unix, zone) if unix then S.at = Kit.clock(unix, zone) end end) end
+    if Kit.has("time") then Kit.time(function(unix) if unix then S.at = Kit.clock(unix, (tonumber(f[6]) or 0) / 60) end end) end
   end)
 end
 local function locate()

@@ -865,7 +865,12 @@ end
 local handlers = {}
 function handlers.onConn(up, reason)
   S.conn = up
-  if not up then S.ready = false; pending = {}; Kit.status("Device unplugged: looking for it...", "warn"); appCall("onLink", false)
+  if not up then
+    S.ready, S.scanning = false, false
+    local waiting = pending                        -- tell everyone still waiting for a reply, or they wait forever
+    pending = {}
+    for _, q in pairs(waiting) do for _, cb in ipairs(q) do if cb then cb("error", "UNPLUGGED") end end end
+    Kit.status("Device unplugged: looking for it...", "warn"); appCall("onLink", false)
   else Kit.status("Device found, saying hello...", "info") end
 end
 function handlers.onReady(fw, caps)
@@ -1392,7 +1397,7 @@ local function dial(h)
   else connect(h, "") end
 end
 local function newHost()
-  Kit.pick("Connection type", { { "SSH (secure shell)", "ssh" }, { "TCP / telnet (not encrypted)", "tcp" } }, "ssh", function(mode)
+  Kit.pick("Connection type", { { "SSH (secure shell)", "ssh" }, { "TCP / telnet (not encrypted)", "tcp" } }, Kit.has("ssh") and "ssh" or "tcp", function(mode)
     Kit.prompt("Host", "Name or address, for example raspberrypi.local or 192.168.1.20", "", false, function(host)
       host = Kit.trim(host)
       if host == "" then return end
