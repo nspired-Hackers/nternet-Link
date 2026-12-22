@@ -225,7 +225,7 @@ end
 end
 function App.onLink(up)
 if not up then for _, r in ipairs(M.rooms) do r.live = false end return end
-if not Kit.has("bus") then Kit.status("This firmware has no message bus: update nLink", "err") return end
+if not Kit.has("bus") then Kit.status("This firmware has no message bus: update nternet-Link", "err") return end
 Kit.send("BUS ID", function(kind, data) if kind == "status" then M.id = (data:match("^BUS ID (%S+)") or "") end end)
 for _, r in ipairs(M.rooms) do joinBus(r) end
 end

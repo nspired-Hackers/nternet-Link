@@ -78,7 +78,7 @@ end
 local function dial(h)
 if h.mode == "ssh" then
 if not Kit.has("ssh") then Kit.toast("This firmware was built without SSH", "err") return end
-Kit.prompt("Password for " .. h.user .. "@" .. h.host, "Sent to your nLink only. It is not saved.", "", true, function(pw) connect(h, pw) end)
+Kit.prompt("Password for " .. h.user .. "@" .. h.host, "Sent to your nternet-Link only. It is not saved.", "", true, function(pw) connect(h, pw) end)
 else connect(h, "") end
 end
 local function newHost()
@@ -103,7 +103,7 @@ function Term.paint(gc)
 local W, H = Kit.W, Kit.H
 local top = Kit.HEADER + 3
 if not X.host then
-Kit.textC(gc, "nLink Shell", W / 2, 60, T.text, 14, "b")
+Kit.textC(gc, "nternet-Link Shell", W / 2, 60, T.text, 14, "b")
 Kit.textC(gc, "enter: connect to a host", W / 2, 88, T.muted, 9)
 Kit.textC(gc, "Log in to a server or a Raspberry Pi from the keypad.", W / 2, 104, T.faint, 8)
 return

@@ -375,7 +375,7 @@ rows[#rows + 1] = { kind = "act", act = "join", text = "Enter a match code...", 
 return rows
 end
 local function hostMatch(id)
-if not Kit.has("bus") then Kit.toast("Online play needs newer nLink firmware", "err") return end
+if not Kit.has("bus") then Kit.toast("Online play needs newer nternet-Link firmware", "err") return end
 local L = "ABCDEFGHJKLMNPQRSTUVWXYZ"
 A.code = ""
 for _ = 1, 4 do local k = rnd(#L); A.code = A.code .. L:sub(k, k) end
@@ -385,7 +385,7 @@ end
 local function joinMatch(code)
 code = code:upper():gsub("[^A-Z]", "")
 if #code ~= 4 then Kit.toast("Codes are 4 letters", "err") return end
-if not Kit.has("bus") then Kit.toast("Online play needs newer nLink firmware", "err") return end
+if not Kit.has("bus") then Kit.toast("Online play needs newer nternet-Link firmware", "err") return end
 A.code, A.state, A.lastJ = code, "join", 0
 Kit.send("BUS JOIN " .. chan(), function(kind, data) if kind == "error" then Kit.toast(tostring(data), "err"); leave(true) end end)
 end

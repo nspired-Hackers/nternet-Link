@@ -31,7 +31,7 @@ end
 p.n = p.n + 1; p.spent = p.spent + Kit.now() - t
 end
 local function bulkTest()
-S.step = "Reading data from the nLink"
+S.step = "Reading data from the nternet-Link"
 Kit.send("APPS LIST", function(kind, data)
 local name, size
 for line in ((kind == "result" and data or "") .. "\n"):gmatch("(.-)\n") do
@@ -55,7 +55,7 @@ end)
 end
 local function start()
 if S.run then return end
-if not Kit.S.ready then S.note = "Plug in your nLink first" return end
+if not Kit.S.ready then S.note = "Plug in your nternet-Link first" return end
 S.run, S.ping, S.rate, S.draw, S.note = true, nil, nil, {}, nil
 S.step = "Timing " .. PINGS .. " round trips"
 local n, t0 = 0, Kit.now()
@@ -81,7 +81,7 @@ Kit.textR(gc, value or "-", Kit.W - 14, y + 5, value and T.accent or T.faint, 12
 y = y + 31
 end
 row("Round trip", S.ping and string.format("%.0f ms", S.ping), "question and answer, average of " .. PINGS)
-row("Link speed", S.rate and string.format("%.0f bytes/s", S.rate), "data from the nLink to the calculator")
+row("Link speed", S.rate and string.format("%.0f bytes/s", S.rate), "data from the nternet-Link to the calculator")
 for i, z in ipairs(SIZES) do
 local d = S.draw[i]
 row(string.format("Picture, %d x %d", z[1], z[2]), d and string.format("%.0f ms", d),

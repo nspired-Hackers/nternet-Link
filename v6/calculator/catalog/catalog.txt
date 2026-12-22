@@ -1,9 +1,9 @@
-messenger	12172	F8C3	title=Messenger;ver=1.0.0;needs=bus;blurb=Chat rooms between calculators
-arcade	20832	8118	title=Arcade;ver=1.0.1;needs=;blurb=Pong, Connect 4, Battleship and more
-shell	9750	FCC6	title=Shell;ver=1.0.1;needs=tcp;blurb=SSH and telnet terminal
-orbit	12491	5087	title=Orbit;ver=1.0.0;needs=fetch;blurb=Track the space station live
-ticker	9260	74F6	title=Ticker;ver=1.0.0;needs=fetch;blurb=Live markets watchlist and charts
-deskpad	8942	CFDE	title=Deskpad;ver=1.0.0;needs=hid;blurb=Bluetooth mouse and keyboard
-scroll	30381	3E14	title=nScroll;ver=1.0.0;needs=fetch;blurb=Memes, forever
-speed	4321	0302	title=Speed test;ver=1.0.0;needs=;blurb=How fast is this calculator's link?
+messenger	12179	0401	title=Messenger;ver=1.0.0;needs=bus;blurb=Chat rooms between calculators
+arcade	20846	EE8D	title=Arcade;ver=1.0.1;needs=;blurb=Pong, Connect 4, Battleship and more
+shell	9764	8BD8	title=Shell;ver=1.0.1;needs=tcp;blurb=SSH and telnet terminal
+orbit	12498	4A8E	title=Orbit;ver=1.0.0;needs=fetch;blurb=Track the space station live
+ticker	9267	475E	title=Ticker;ver=1.0.0;needs=fetch;blurb=Live markets watchlist and charts
+deskpad	8948	02DC	title=Deskpad;ver=1.0.0;needs=hid;blurb=Bluetooth mouse and keyboard
+scroll	30389	D2F9	title=nScroll;ver=1.0.0;needs=fetch;blurb=Memes, forever
+speed	4342	4B95	title=Speed test;ver=1.0.0;needs=;blurb=How fast is this calculator's link?
 weather	5149	3A09	title=Weather;ver=1.0.1;needs=fetch,time;blurb=Example app: the weather where you are

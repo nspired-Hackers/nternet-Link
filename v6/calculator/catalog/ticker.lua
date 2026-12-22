@@ -35,7 +35,7 @@ return (q.price - q.prev) / q.prev * 100
 end
 local function fetch(q, rangeIdx, done)
 if K.busy or not Kit.S.ready then return false end
-if not Kit.has("fetch") then Kit.status("This firmware cannot fetch web data: update nLink", "err") return false end
+if not Kit.has("fetch") then Kit.status("This firmware cannot fetch web data: update nternet-Link", "err") return false end
 local r = RANGES[rangeIdx]
 K.busy = true
 Kit.send("JGET " .. string.format(QUOTE_URL, urlenc(q.sym), r[2], r[3]) .. "\t" .. PATHS, function(kind, data)

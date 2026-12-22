@@ -281,7 +281,7 @@ function Feed.paint(gc)
 local W, H = Kit.W, Kit.H
 local p = S.posts[S.at]
 if not p then
-local msg = S.err or (not Kit.S.ready and "Plug in your nLink") or (S.ended and "Nothing to show in this feed right now") or "Loading " .. FEEDS[S.feed][1] .. "..."
+local msg = S.err or (not Kit.S.ready and "Plug in your nternet-Link") or (S.ended and "Nothing to show in this feed right now") or "Loading " .. FEEDS[S.feed][1] .. "..."
 local hint = (S.err or S.ended) and "enter: try again     right: next feed" or (Kit.S.ready and not Kit.S.wifi.up and "Not on Wi-Fi yet? Press shift + tab") or ""
 gc:setFont("sansserif", "b", 11)
 Kit.textC(gc, Kit.fit(gc, msg, W - 20), W / 2, 90, S.err and T.err or T.muted, 11, "b")
@@ -592,7 +592,7 @@ paintPic(gc, r, 0, 0, W, H - BAR)
 M.paintMs = Kit.now() - t0
 else
 local old = Kit.S.ready and not Kit.has("pic")
-local msg = not Kit.S.ready and "Plug in your nLink" or old and "Pictures need nLink firmware 5.8 or newer" or M.err
+local msg = not Kit.S.ready and "Plug in your nternet-Link" or old and "Pictures need firmware 5.8 or newer" or M.err
 or (M.ended and not p and "That was every meme. Nice work.") or "Loading " .. CHANNELS[M.ch][1] .. "..."
 gc:setFont("sansserif", "b", 11)
 Kit.textC(gc, Kit.fit(gc, msg, W - 20), W / 2, 78, M.err and T.err or T.muted, 11, "b")
