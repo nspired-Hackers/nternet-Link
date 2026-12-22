@@ -19,8 +19,8 @@ client = OpenAI(
     base_url="https://api.groq.com/openai/v1",
 )
 
-VISION_MODEL = os.environ.get("VISION_MODEL", "meta-llama/llama-4-maverick-17b-128e-instruct")
-TEXT_MODEL = os.environ.get("TEXT_MODEL", "llama-3.3-70b-versatile")
+VISION_MODEL = os.environ.get("VISION_MODEL", "qwen/qwen3.8-27b")
+TEXT_MODEL = os.environ.get("TEXT_MODEL", "openai/gpt-oss-120b")
 
 SYSTEM_PROMPT = (
     "You are a math/data science tutor for a TI-Nspire calculator. FORMAT RULES: "
