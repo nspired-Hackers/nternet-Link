@@ -5,7 +5,7 @@ Plug it into the top of the calculator and your Nspire is online: AI chat, messa
 multiplayer games, live data, a terminal, Bluetooth control of your computer, and any
 app the community builds next.
 
-[Website](https://ottercadgh.github.io) · [Discord](https://discord.gg/bBMqzaBu6B) · [Support on Ko-fi](https://ko-fi.com/nspired_hackers)
+[Website](https://ottercadgh.github.io) · [Send files to your calculator](https://ottercadgh.github.io/upload/) · [Discord](https://discord.gg/bBMqzaBu6B) · [Support on Ko-fi](https://ko-fi.com/nspired_hackers)
 
 ![nternet-Link, coming soon](docs/img/nternet_link_coming_soon.jpg)
 
@@ -35,6 +35,10 @@ sale soon in three colours to match the CX lineup.
 Version 6 (folder [`v6/`](v6/)) is the new app generation, released ahead of the device as
 a **developer preview**. Every app passes its simulator tests; none has been run on the
 final hardware yet, so expect rough edges and please report them.
+
+**Put them on your calculator:** open the free [upload page](https://ottercadgh.github.io/upload/) in Chrome or Edge, plug the
+calculator in and press Send. It copies your own `.tns` documents too, with nothing to install.
+The page is in beta, and most apps need the nternet-Link module.
 
 Every app has a Wi-Fi page: scan a QR code with your phone to put the calculator on a new
 network in seconds. Each app has its own look.
@@ -124,7 +128,7 @@ The full list of commands is in [`v6/docs/WRITING_APPS.md`](v6/docs/WRITING_APPS
 
 1. Copy [`v6/calculator/app_weather.lua`](v6/calculator/app_weather.lua). It is short and every part is explained.
 2. Run it in the simulator: `python3 v6/test/run_tests.py` (needs `pip install lupa pillow qrcode`).
-3. Share it: open a pull request, or post it in the Discord.
+3. Share it: open a pull request, or post it in the Discord. Approved apps go on the [upload page](https://ottercadgh.github.io/upload/) with your name under them.
 
 Ideas waiting for someone: sports scores, a dictionary, bus times, a shared whiteboard, a quiz
 game for class reviews.
@@ -135,6 +139,7 @@ game for class reviews.
 |---|---|
 | `v6/calculator/` | The apps, the shared app kit, the launcher and Store, and AI Chat |
 | `v6/calculator/out/` | Ready to load files, one per app plus an all in one |
+| `v6/calculator/website/` | The approved apps on the upload page, and the script that builds them |
 | `v6/test/` | The simulator and tests |
 | `v6/docs/` | How to write an app |
 | `v1/` to `v3/` | Earlier hand built generations, kept as history and build guides |
@@ -167,6 +172,9 @@ It is coming soon, and the price has not been announced. Join the Discord to hea
 
 **Why is it spelled nternet-Link?**
 The missing i is on purpose. The Nspire is a play on "inspire" without its first letter, and community projects follow suit. Say it like "internet link".
+
+**How do I put files or apps on a TI-Nspire for free?**
+Use our free upload page in Chrome or Edge. Plug the calculator in over USB, click Connect calculator, then send an app or your own .tns documents. There is nothing to install and no account, and your files never leave your computer. [Open the upload page](https://ottercadgh.github.io/upload/).
 
 **Is nternet-Link the same as N-Link or TI-Nspire Computer Link?**
 No. N-Link and TI's Computer Link are computer programs for moving files to a calculator over USB. nternet-Link is hardware that gives the calculator Wi-Fi.
