@@ -1,0 +1,10 @@
+[
+  {"title": "AI Chat", "script": "chat/nlink_v5_calc.lua", "blurb": "Ask questions and read worked steps.", "works_alone": false, "author": "OtterCAD", "author_link": "https://github.com/OtterCadGH"},
+  {"title": "nScroll", "script": "out/nlink_scroll.lua", "blurb": "Live memes, photos and text posts.", "works_alone": false, "author": "OtterCAD", "author_link": "https://github.com/OtterCadGH"},
+  {"title": "Arcade", "script": "out/nlink_arcade.lua", "blurb": "Pong, Tic Tac Toe, Connect 4 and Battleship. Play the calculator, or a friend over Wi-Fi.", "works_alone": true, "author": "OtterCAD", "author_link": "https://github.com/OtterCadGH"},
+  {"title": "Messenger", "script": "out/nlink_messenger.lua", "blurb": "Chat rooms between calculators.", "works_alone": false, "author": "OtterCAD", "author_link": "https://github.com/OtterCadGH"},
+  {"title": "Ticker", "script": "out/nlink_ticker.lua", "blurb": "Live market prices and charts.", "works_alone": false, "author": "OtterCAD", "author_link": "https://github.com/OtterCadGH"},
+  {"title": "Orbit", "script": "out/nlink_orbit.lua", "blurb": "Follow the space station on a map.", "works_alone": false, "author": "OtterCAD", "author_link": "https://github.com/OtterCadGH"},
+  {"title": "Shell", "script": "out/nlink_shell.lua", "blurb": "A terminal for your own remote computers.", "works_alone": false, "author": "OtterCAD", "author_link": "https://github.com/OtterCadGH"},
+  {"title": "Deskpad", "script": "out/nlink_deskpad.lua", "blurb": "Bluetooth mouse and keyboard.", "works_alone": false, "author": "OtterCAD", "author_link": "https://github.com/OtterCadGH"}
+]
