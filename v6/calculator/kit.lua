@@ -33,7 +33,17 @@ local pending = {}              -- command text -> { callbacks in order }
 
 local function now() return timer.getMilliSecCounter() end
 Kit.now = now
-function Kit.redraw() S.dirty = true; platform.window:invalidate() end
+-- A page that is slow to paint (a photo) can set quiet = function() return true end: then only keys, the
+-- app's own Kit.redraw(true) and overlays repaint it, not every message from the nLink.
+local function quiet()
+  if not S.app or S.modal or S.confirm or S.pick or S.toast or S.qrShow then return false end
+  local p = S.app.pages[S.page]
+  return p and p.quiet and p.quiet() or false
+end
+function Kit.redraw(force)
+  if S.background and force ~= true and quiet() then return end
+  S.dirty = true; platform.window:invalidate()
+end
 local redraw = Kit.redraw
 function Kit.theme() return T end
 function Kit.rgb(gc, c) gc:setColorRGB(c[1], c[2], c[3]) end
@@ -501,6 +511,10 @@ function handlers.onError(text, cmd)
   redraw()
 end
 
+for name, fn in pairs(handlers) do               -- messages from the nLink are background work (see quiet)
+  handlers[name] = function(...) S.background = true; fn(...); S.background = false end
+end
+
 -- ---------------------------------------------------------------------------
 -- the Wi-Fi page (shared by every app)
 -- ---------------------------------------------------------------------------
@@ -693,11 +707,14 @@ local function drawToast(gc)
 end
 
 local function drawHome(gc)
-  Kit.text(gc, "Pick an app", M, HEADER + 5, T.muted, 9)
   local cols, tw, th = 3, 98, 76
+  Kit.text(gc, #Kit.apps > 2 * cols and "Pick an app (arrow down for more)" or "Pick an app", M, HEADER + 5, T.muted, 9)
+  local first = math.max(0, math.floor((S.homeSel - 1) / cols) - 1)      -- two rows fit: scroll to the selected one
   for i, a in ipairs(Kit.apps) do
     local cx = M + ((i - 1) % cols) * (tw + 6)
-    local cy = HEADER + 22 + math.floor((i - 1) / cols) * (th + 6)
+    local row = math.floor((i - 1) / cols) - first
+    local cy = HEADER + 22 + row * (th + 6)
+    if row == 0 or row == 1 then
     local th_ = a.theme or HOME_THEME
     rgb(gc, th_.bg); Kit.rrect(gc, cx, cy, tw, th, 8)
     rgb(gc, i == S.homeSel and HOME_THEME.accent or HOME_THEME.line); Kit.rframe(gc, cx, cy, tw, th, 8)
@@ -705,6 +722,7 @@ local function drawHome(gc)
     if a.icon then a.icon(gc, cx + 8, cy + 8, 82, 34) end
     Kit.text(gc, a.name, cx + 8, cy + 46, th_.text, 10, "b", th_.font)
     Kit.text(gc, Kit.fit(gc, a.blurb or "", tw - 14), cx + 8, cy + 60, th_.faint or th_.muted, 7, "r", "sansserif")
+    end
   end
 end
 
@@ -716,7 +734,7 @@ function on.paint(gc)
   local p = curPage()
   if not S.app then drawHome(gc)
   elseif p and p.paint then p.paint(gc) end
-  drawHeader(gc)
+  if not (p and p.full) then drawHeader(gc) end    -- full = true: the page paints the whole screen
   drawStatus(gc)
   drawToast(gc)
   if S.qrShow and S.phone and S.phone.qr then drawQr(gc, S.phone)
@@ -849,10 +867,12 @@ function Kit.buildMenu()                           -- (again after a launcher lo
   end)
 end
 function on.timer()
+  S.background = true
   if link then link:tick() end
   local a = S.app
   if a and a.tick then a.tick(now()) end
-  if S.dirty or (a and a.animating and a.animating()) or S.toast or S.modal or now() - S.lastPaint > 1000 then
+  S.background = false
+  if S.dirty or (a and a.animating and a.animating()) or S.toast or S.modal or (now() - S.lastPaint > 1000 and not quiet()) then
     platform.window:invalidate()
   end
 end

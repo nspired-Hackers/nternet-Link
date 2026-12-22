@@ -21,6 +21,8 @@ APPS = {
     "orbit":     ("Orbit", "1.0.0", "fetch", "Track the space station live"),
     "ticker":    ("Ticker", "1.0.0", "fetch", "Live markets watchlist and charts"),
     "deskpad":   ("Deskpad", "1.0.0", "hid", "Bluetooth mouse and keyboard"),
+    "scroll":    ("nScroll", "1.0.0", "fetch", "Memes, forever"),
+    "speed":     ("Speed test", "1.0.0", "", "How fast is this calculator's link?"),
     "weather":   ("Weather", "1.0.1", "fetch,time", "Example app: the weather where you are"),
 }
 def rd(n): return open(os.path.join(HERE, n), encoding="utf-8").read()
