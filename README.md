@@ -51,7 +51,7 @@ channels, zoom in to read the small print, or switch to text posts.
 
 ![nScroll](v6/docs/img/app_scroll.png)
 
-Pictures come from [Lemmy](https://join-lemmy.org) and text posts from [Bluesky](https://bsky.app),
+Fresh pictures come live from [Lemmy](https://join-lemmy.org) and text posts from [Bluesky](https://bsky.app),
 with no account needed. Posts marked NSFW or carrying a content label are skipped, but nothing
 else is filtered. Pictures need nLink firmware 5.8 or newer.
 
