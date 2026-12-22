@@ -1,7 +1,7 @@
-# Writing an nLink app
+# Writing an nternet-Link app
 
-An nLink app is one Lua file for the TI Nspire CX. It uses `kit.lua` for the screen,
-menus, saving and Wi-Fi setup, and asks nLink to do the networking.
+An nternet-Link app is one Lua file for the TI Nspire CX. It uses `kit.lua` for the screen,
+menus, saving and Wi-Fi setup, and asks nternet-Link to do the networking.
 
 The quickest start is `../calculator/app_weather.lua`: copy it, rename it, and change it.
 
@@ -16,7 +16,7 @@ Kit.register(App)                    -- the Wi-Fi page is added for you
 
 A page has `paint(gc)` to draw and handlers such as `enter()`, `charIn(ch)` and `arrowKey(k)`.
 
-## Asking nLink for something
+## Asking nternet-Link for something
 
 `Kit.send(command, callback)` sends a command and calls back with
 `(kind, data)`, where `kind` is `"result"`, `"status"` or `"error"`.
@@ -39,12 +39,12 @@ Check a capability first with `Kit.has("http")`.
 
 JSON paths look like `current.temp`, `list.0.name` or `rows.*.1` (every row, column 1).
 
-Events nLink sends without being asked (new chat messages, socket data) arrive as status
+Events nternet-Link sends without being asked (new chat messages, socket data) arrive as status
 lines starting with `EVT`.
 
 ## Testing without a calculator
 
-`python3 ../test/run_tests.py` runs every app in a simulator against a pretend nLink and
+`python3 ../test/run_tests.py` runs every app in a simulator against a pretend nternet-Link and
 saves screenshots to `test/shots/`. Add a few checks for your app the same way.
 
 ## Getting it into the Store
@@ -52,8 +52,8 @@ saves screenshots to `test/shots/`. Add a few checks for your app the same way.
 Add your app to `build_apps.py` (name, version, the capabilities it needs, one line about
 it), run `python3 build_apps.py`, and open a pull request.
 
-## Needs something nLink can't do yet?
+## Needs something nternet-Link can't do yet?
 
 Open an issue describing the general building block you need ("open a WebSocket", not
-"get my school's lunch menu"). New services are added to the nLink firmware, which will
+"get my school's lunch menu"). New services are added to the nternet-Link firmware, which will
 be published after the device launches.
