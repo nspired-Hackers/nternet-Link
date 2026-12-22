@@ -8,7 +8,8 @@ FONTS = "/usr/share/fonts/truetype/dejavu/"
 def _font(family, style, px):
     name = {"serif": "DejaVuSerif", "sansserif": "DejaVuSans"}.get(family, "DejaVuSans")
     suf = {"b": "-Bold", "i": "-Oblique" if name == "DejaVuSans" else "-Italic", "bi": "-BoldOblique" if name == "DejaVuSans" else "-BoldItalic"}.get(style, "")
-    return ImageFont.truetype(FONTS + name + suf + ".ttf", px)
+    try: return ImageFont.truetype(FONTS + name + suf + ".ttf", px)
+    except OSError: return ImageFont.load_default(px)      # no DejaVu fonts here (Windows, macOS): widths differ a little
 _fc = {}
 def font(family, style, size, scale=1):
     k = (family, style, size, scale)

@@ -163,7 +163,7 @@ s2.lua.eval("Kit.page().open")(); s2.run(400); s2.key("enterKey"); s2.run(1500)
 check(s2.ev("Kit.S.app.name") == "nLink" and "did not check out" in s2.ev("Kit.S.status"), "a download that fails its check is refused, not run")
 
 # ---------------------------------------------------------------- example app + service helpers
-d = device(); d.fetch["open-meteo"] = "21.4\n12.0\n2\n24.1,25.0,22.3,19.8,21.0\n12.2,13.1,11.0,9.4,10.2"
+d = device(); d.fetch["open-meteo"] = "21.4\n12.0\n2\n24.1,25.0,22.3,19.8,21.0\n12.2,13.1,11.0,9.4,10.2\n-21600"
 s = Sim(os.path.join(CALC, "nlink_weather.lua"), d); s.run(400); s.key("enterKey"); s.run(1200)
 check(s.has("Austin") and s.has("Partly cloudy") and s.has("updated 01:25"), "the example weather app gets a forecast and the time through the nLink")
 shot(s, "80_example_weather")
@@ -173,6 +173,34 @@ check(s.ev("HT[1]") == 200 and s.ev("HT[2]") == "hello\n42" and d.http_req[0][:2
       "Kit.http sends method, headers and a long body in pieces and returns status + reply")
 s.lua.execute('Kit.kvSet("wx.city", "Austin"); Kit.kvGet("wx.city", function(v) KV = v end)'); s.run(400)
 check(s.ev("KV") == "Austin", "Kit.kvSet / Kit.kvGet keep a value on the device")
+
+# ---------------------------------------------------------------- cable pulled out in the middle of a request
+class Yank(Device):
+    hold = ""                                  # a command starting with this never gets an answer
+    def command(self, cmd):
+        if not (self.hold and cmd.startswith(self.hold)): super().command(cmd)
+def yank(s, d):
+    s.run(300); s.lua.execute("SIM_PORT.cb(SIM_PORT, 3)"); s.run(200); d.sent.clear(); d.hold = ""; s.run(12000)
+def yankable(script, **kw):
+    d = Yank(); d.fetch = device().fetch; d.fetch["open-meteo"] = "21\n5\n2\n25,26\n15,16\n-21600"
+    for k, v in kw.items(): setattr(d, k, v)
+    return d, Sim(os.path.join(CALC, script), d)
+d, s = yankable("nlink_orbit.lua", hold="JGET"); s.run(3000); yank(s, d)
+check(any("wheretheiss" in c for c in d.sent), "orbit asks again after the cable was pulled during a request")
+d, s = yankable("nlink_weather.lua"); s.run(400); s.key("enterKey"); s.run(900); d.hold = "JGET"; s.key("enterKey"); yank(s, d)
+s.key("enterKey"); s.run(500)
+check(any("open-meteo" in c for c in d.sent), "weather asks again after the cable was pulled during a request")
+d, s = yankable("nlink_launcher.lua", catalog_dir=os.path.join(CALC, "..", "catalog")); s.run(600)
+s.lua.execute('Kit.goPageId("store")'); s.run(600); d.hold = "APPS INSTALL"; s.key("enterKey"); yank(s, d)
+s.lua.execute('Kit.goPageId("store")'); s.run(600); s.key("enterKey"); s.run(500)
+check(any(c.startswith("APPS INSTALL") for c in d.sent), "the Store can install after the cable was pulled during an install")
+
+# ---------------------------------------------------------------- arcade: the guest missed the start message
+d = device(); s = Sim(os.path.join(CALC, "nlink_arcade.lua"), d); s.run(400)
+s.key("arrowDown"); s.key("enterKey"); s.run(300)                       # host an online match
+ch = [c for c in d.sent if c.startswith("BUS JOIN g.")][-1][9:]
+d.event("BUS %s\tc3d4\tj" % ch); s.run(4000); d.sent.clear(); d.event("BUS %s\tc3d4\tj" % ch); s.run(300)
+check(any(c.startswith("BUS SEND %s\ts" % ch) for c in d.sent), "arcade host repeats the start for a guest who missed it")
 
 cols = 4; rows = (len(shots) + cols - 1) // cols
 sheet = Image.new("RGB", (cols * 480, rows * 320), "black")
