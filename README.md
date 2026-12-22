@@ -145,6 +145,14 @@ device launches.
 | [`v2/`](v2/) | The first external plug in adapter |
 | [`v3/`](v3/) | Camera version with a computer side helper |
 
+## License
+
+Everything in `v6/`, including every Lua app, is open source under the [MIT License](LICENSE):
+use it, change it, share it, even sell it, as long as you keep the notice. Apps you send in are
+shared under the same license.
+
+`v3/` was written by another contributor and is not covered by this license yet.
+
 ## Support the project
 
 [![Support on Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/nspired_hackers)
