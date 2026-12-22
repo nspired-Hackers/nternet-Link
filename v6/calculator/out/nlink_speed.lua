@@ -1,9 +1,9 @@
 platform.apilevel = "2.7"
--- nLink speed, standalone. Built by build_apps.py
+-- nternet-Link speed, standalone. Built by build_apps.py
 
 -- nlink.lua  V5  client library for the nlink wire protocol v1
 -- Runs on TI-Nspire (Lua, ASI API, no Ndless). Talks to the nternet-Link V5
--- nLink module over the calculator's USB port.
+-- nternet-Link module over the calculator's USB port.
 --
 -- V5 changes vs V4 (all proven on hardware with usbtest rev 3):
 --   * scan immediately AND from the ASI state listener AND on a 5 s retry
@@ -444,7 +444,7 @@ function NLink:cfgSet(key, value)   return self:command("CFG SET " .. key .. " "
 function NLink:cfgGet(key)          return self:command("CFG GET " .. key) end
 
 -- ===========================================================================
--- kit.lua : shared runtime for nLink apps (needs nlink.lua above it)
+-- kit.lua : shared runtime for nternet-Link apps (needs nlink.lua above it)
 --   header + page tabs, lists, text entry, confirm, toast, the Wi-Fi page with
 --   the phone setup QR code, link plumbing with per command callbacks, and a
 --   home screen when more than one app is in the script.
@@ -479,7 +479,7 @@ local pending = {}              -- command text -> { callbacks in order }
 local function now() return timer.getMilliSecCounter() end
 Kit.now = now
 -- A page that is slow to paint (a photo) can set quiet = function() return true end: then only keys, the
--- app's own Kit.redraw(true) and overlays repaint it, not every message from the nLink.
+-- app's own Kit.redraw(true) and overlays repaint it, not every message from the nternet-Link.
 local function quiet()
   if not S.app or S.modal or S.confirm or S.pick or S.toast or S.qrShow then return false end
   local p = S.app.pages[S.page]
@@ -821,7 +821,7 @@ function Kit.clock(unix, zoneMinutes)            -- "14:05" from unix seconds
   local s = (unix + (zoneMinutes or 0) * 60) % 86400
   return string.format("%02d:%02d", math.floor(s / 3600), math.floor((s % 3600) / 60))
 end
--- values kept on the nLink itself (they follow the device, not the calculator document)
+-- values kept on the nternet-Link itself (they follow the device, not the calculator document)
 function Kit.kvSet(key, value) return Kit.send("KV SET " .. key .. " " .. tostring(value)) end
 function Kit.kvGet(key, cb)
   return Kit.send("KV GET " .. key, function(kind, data)
@@ -863,7 +863,7 @@ end
 local function phoneOn(rest)
   local name, pw, ip = rest:match("^([^\t]*)\t([^\t]*)\t(.*)$")
   local qr = S.phone and S.phone.qr
-  S.phone = { name = name or "nLink-Setup", pass = pw or "", ip = ip or "192.168.4.1", qr = qr }
+  S.phone = { name = name or "nternet-Setup", pass = pw or "", ip = ip or "192.168.4.1", qr = qr }
   S.wsel, S.wtop = 1, 0
   Kit.status("Phone setup is on", "ok")
 end
@@ -885,7 +885,7 @@ function handlers.onConn(up, reason)
 end
 function handlers.onReady(fw, caps)
   S.ready, S.fw, S.caps = true, fw, caps or ""
-  Kit.status("Connected to nLink " .. tostring(fw), "ok")
+  Kit.status("Connected to nternet-Link " .. tostring(fw), "ok")
   refreshWifi(false)
   appCall("onLink", true)
 end
@@ -896,7 +896,7 @@ function handlers.onEvent(text)
   elseif text:sub(1, 9) == "PHONE ON " then phoneOn(text:sub(10))
   elseif text:sub(1, 9) == "PHONE QR " then
     local qr = parseQr(text:sub(10))
-    if qr then S.phone = S.phone or { name = "nLink-Setup", pass = "", ip = "192.168.4.1" }; S.phone.qr = qr; S.qrShow = true end
+    if qr then S.phone = S.phone or { name = "nternet-Setup", pass = "", ip = "192.168.4.1" }; S.phone.qr = qr; S.qrShow = true end
   elseif text == "PHONE SAVED" then Kit.status("Saved from your phone", "ok"); refreshWifi(false)
   elseif text:sub(1, 9) == "PHONE OFF" then S.phone = nil; S.qrShow = false; Kit.status("Phone setup closed", "info")
   else appCall("onEvent", text) end
@@ -956,7 +956,7 @@ function handlers.onError(text, cmd)
   redraw()
 end
 
-for name, fn in pairs(handlers) do               -- messages from the nLink are background work (see quiet)
+for name, fn in pairs(handlers) do               -- messages from the nternet-Link are background work (see quiet)
   handlers[name] = function(...) S.background = true; fn(...); S.background = false end
 end
 
@@ -1095,7 +1095,7 @@ function Kit.goHome()
   if p and p.close then p.close() end
   if S.app and S.app.close then S.app.close() end
   S.app = nil; T = HOME_THEME
-  Kit.status(S.ready and ("Connected to nLink " .. tostring(S.fw)) or "Looking for the device...", S.ready and "ok" or "info")
+  Kit.status(S.ready and ("Connected to nternet-Link " .. tostring(S.fw)) or "Looking for the device...", S.ready and "ok" or "info")
   redraw()
   return true
 end
@@ -1103,7 +1103,7 @@ end
 local function drawHeader(gc)
   rgb(gc, T.headBg or T.bg); gc:fillRect(0, 0, W, HEADER)
   rgb(gc, T.line); gc:fillRect(0, HEADER - 1, W, 1)
-  local name = S.app and S.app.name or "nLink"
+  local name = S.app and S.app.name or "nternet-Link"
   Kit.text(gc, name, M, 2, T.headText or T.text, 11, "b")
   local x = M + gc:getStringWidth(name) + 10
   -- right: Wi-Fi state
@@ -1326,9 +1326,9 @@ function on.activate() Kit.start() end
 end
 
 -- ===========================================================================
--- Speed test: measures the link between the calculator and the nLink, and how
+-- Speed test: measures the link between the calculator and the nternet-Link, and how
 -- fast the calculator can draw a picture made of coloured blocks.
---   The bulk test reads a stored app from the nLink, so install one app first.
+--   The bulk test reads a stored app from the nternet-Link, so install one app first.
 -- ===========================================================================
 do
 local T = {
@@ -1363,9 +1363,9 @@ local function paintPic(gc)
   end
   p.n = p.n + 1; p.spent = p.spent + Kit.now() - t
 end
--- 2. bulk: pieces of a stored app, straight from the nLink's own storage
+-- 2. bulk: pieces of a stored app, straight from the nternet-Link's own storage
 local function bulkTest()
-  S.step = "Reading data from the nLink"
+  S.step = "Reading data from the nternet-Link"
   Kit.send("APPS LIST", function(kind, data)
     local name, size
     for line in ((kind == "result" and data or "") .. "\n"):gmatch("(.-)\n") do
@@ -1390,7 +1390,7 @@ end
 -- 1. round trips: the smallest question and answer
 local function start()
   if S.run then return end
-  if not Kit.S.ready then S.note = "Plug in your nLink first" return end
+  if not Kit.S.ready then S.note = "Plug in your nternet-Link first" return end
   S.run, S.ping, S.rate, S.draw, S.note = true, nil, nil, {}, nil
   S.step = "Timing " .. PINGS .. " round trips"
   local n, t0 = 0, Kit.now()
@@ -1417,7 +1417,7 @@ function Main.paint(gc)
     y = y + 31
   end
   row("Round trip", S.ping and string.format("%.0f ms", S.ping), "question and answer, average of " .. PINGS)
-  row("Link speed", S.rate and string.format("%.0f bytes/s", S.rate), "data from the nLink to the calculator")
+  row("Link speed", S.rate and string.format("%.0f bytes/s", S.rate), "data from the nternet-Link to the calculator")
   for i, z in ipairs(SIZES) do
     local d = S.draw[i]
     row(string.format("Picture, %d x %d", z[1], z[2]), d and string.format("%.0f ms", d),

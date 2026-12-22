@@ -1,9 +1,9 @@
 platform.apilevel = "2.7"
--- nLink apps: all apps in one script (home screen). Built by build_apps.py
+-- nternet-Link apps: all apps in one script (home screen). Built by build_apps.py
 
 -- nlink.lua  V5  client library for the nlink wire protocol v1
 -- Runs on TI-Nspire (Lua, ASI API, no Ndless). Talks to the nternet-Link V5
--- nLink module over the calculator's USB port.
+-- nternet-Link module over the calculator's USB port.
 --
 -- V5 changes vs V4 (all proven on hardware with usbtest rev 3):
 --   * scan immediately AND from the ASI state listener AND on a 5 s retry
@@ -444,7 +444,7 @@ function NLink:cfgSet(key, value)   return self:command("CFG SET " .. key .. " "
 function NLink:cfgGet(key)          return self:command("CFG GET " .. key) end
 
 -- ===========================================================================
--- kit.lua : shared runtime for nLink apps (needs nlink.lua above it)
+-- kit.lua : shared runtime for nternet-Link apps (needs nlink.lua above it)
 --   header + page tabs, lists, text entry, confirm, toast, the Wi-Fi page with
 --   the phone setup QR code, link plumbing with per command callbacks, and a
 --   home screen when more than one app is in the script.
@@ -479,7 +479,7 @@ local pending = {}              -- command text -> { callbacks in order }
 local function now() return timer.getMilliSecCounter() end
 Kit.now = now
 -- A page that is slow to paint (a photo) can set quiet = function() return true end: then only keys, the
--- app's own Kit.redraw(true) and overlays repaint it, not every message from the nLink.
+-- app's own Kit.redraw(true) and overlays repaint it, not every message from the nternet-Link.
 local function quiet()
   if not S.app or S.modal or S.confirm or S.pick or S.toast or S.qrShow then return false end
   local p = S.app.pages[S.page]
@@ -821,7 +821,7 @@ function Kit.clock(unix, zoneMinutes)            -- "14:05" from unix seconds
   local s = (unix + (zoneMinutes or 0) * 60) % 86400
   return string.format("%02d:%02d", math.floor(s / 3600), math.floor((s % 3600) / 60))
 end
--- values kept on the nLink itself (they follow the device, not the calculator document)
+-- values kept on the nternet-Link itself (they follow the device, not the calculator document)
 function Kit.kvSet(key, value) return Kit.send("KV SET " .. key .. " " .. tostring(value)) end
 function Kit.kvGet(key, cb)
   return Kit.send("KV GET " .. key, function(kind, data)
@@ -863,7 +863,7 @@ end
 local function phoneOn(rest)
   local name, pw, ip = rest:match("^([^\t]*)\t([^\t]*)\t(.*)$")
   local qr = S.phone and S.phone.qr
-  S.phone = { name = name or "nLink-Setup", pass = pw or "", ip = ip or "192.168.4.1", qr = qr }
+  S.phone = { name = name or "nternet-Setup", pass = pw or "", ip = ip or "192.168.4.1", qr = qr }
   S.wsel, S.wtop = 1, 0
   Kit.status("Phone setup is on", "ok")
 end
@@ -885,7 +885,7 @@ function handlers.onConn(up, reason)
 end
 function handlers.onReady(fw, caps)
   S.ready, S.fw, S.caps = true, fw, caps or ""
-  Kit.status("Connected to nLink " .. tostring(fw), "ok")
+  Kit.status("Connected to nternet-Link " .. tostring(fw), "ok")
   refreshWifi(false)
   appCall("onLink", true)
 end
@@ -896,7 +896,7 @@ function handlers.onEvent(text)
   elseif text:sub(1, 9) == "PHONE ON " then phoneOn(text:sub(10))
   elseif text:sub(1, 9) == "PHONE QR " then
     local qr = parseQr(text:sub(10))
-    if qr then S.phone = S.phone or { name = "nLink-Setup", pass = "", ip = "192.168.4.1" }; S.phone.qr = qr; S.qrShow = true end
+    if qr then S.phone = S.phone or { name = "nternet-Setup", pass = "", ip = "192.168.4.1" }; S.phone.qr = qr; S.qrShow = true end
   elseif text == "PHONE SAVED" then Kit.status("Saved from your phone", "ok"); refreshWifi(false)
   elseif text:sub(1, 9) == "PHONE OFF" then S.phone = nil; S.qrShow = false; Kit.status("Phone setup closed", "info")
   else appCall("onEvent", text) end
@@ -956,7 +956,7 @@ function handlers.onError(text, cmd)
   redraw()
 end
 
-for name, fn in pairs(handlers) do               -- messages from the nLink are background work (see quiet)
+for name, fn in pairs(handlers) do               -- messages from the nternet-Link are background work (see quiet)
   handlers[name] = function(...) S.background = true; fn(...); S.background = false end
 end
 
@@ -1095,7 +1095,7 @@ function Kit.goHome()
   if p and p.close then p.close() end
   if S.app and S.app.close then S.app.close() end
   S.app = nil; T = HOME_THEME
-  Kit.status(S.ready and ("Connected to nLink " .. tostring(S.fw)) or "Looking for the device...", S.ready and "ok" or "info")
+  Kit.status(S.ready and ("Connected to nternet-Link " .. tostring(S.fw)) or "Looking for the device...", S.ready and "ok" or "info")
   redraw()
   return true
 end
@@ -1103,7 +1103,7 @@ end
 local function drawHeader(gc)
   rgb(gc, T.headBg or T.bg); gc:fillRect(0, 0, W, HEADER)
   rgb(gc, T.line); gc:fillRect(0, HEADER - 1, W, 1)
-  local name = S.app and S.app.name or "nLink"
+  local name = S.app and S.app.name or "nternet-Link"
   Kit.text(gc, name, M, 2, T.headText or T.text, 11, "b")
   local x = M + gc:getStringWidth(name) + 10
   -- right: Wi-Fi state
@@ -1564,7 +1564,7 @@ function App.open()
 end
 function App.onLink(up)
   if not up then for _, r in ipairs(M.rooms) do r.live = false end return end
-  if not Kit.has("bus") then Kit.status("This firmware has no message bus: update nLink", "err") return end
+  if not Kit.has("bus") then Kit.status("This firmware has no message bus: update nternet-Link", "err") return end
   Kit.send("BUS ID", function(kind, data) if kind == "status" then M.id = (data:match("^BUS ID (%S+)") or "") end end)
   for _, r in ipairs(M.rooms) do joinBus(r) end
 end
@@ -2007,7 +2007,7 @@ local function lobbyRows()
   return rows
 end
 local function hostMatch(id)
-  if not Kit.has("bus") then Kit.toast("Online play needs newer nLink firmware", "err") return end
+  if not Kit.has("bus") then Kit.toast("Online play needs newer nternet-Link firmware", "err") return end
   local L = "ABCDEFGHJKLMNPQRSTUVWXYZ"
   A.code = ""
   for _ = 1, 4 do local k = rnd(#L); A.code = A.code .. L:sub(k, k) end
@@ -2017,7 +2017,7 @@ end
 local function joinMatch(code)
   code = code:upper():gsub("[^A-Z]", "")
   if #code ~= 4 then Kit.toast("Codes are 4 letters", "err") return end
-  if not Kit.has("bus") then Kit.toast("Online play needs newer nLink firmware", "err") return end
+  if not Kit.has("bus") then Kit.toast("Online play needs newer nternet-Link firmware", "err") return end
   A.code, A.state, A.lastJ = code, "join", 0
   Kit.send("BUS JOIN " .. chan(), function(kind, data) if kind == "error" then Kit.toast(tostring(data), "err"); leave(true) end end)
 end
@@ -2197,7 +2197,7 @@ end
 local function dial(h)
   if h.mode == "ssh" then
     if not Kit.has("ssh") then Kit.toast("This firmware was built without SSH", "err") return end
-    Kit.prompt("Password for " .. h.user .. "@" .. h.host, "Sent to your nLink only. It is not saved.", "", true, function(pw) connect(h, pw) end)
+    Kit.prompt("Password for " .. h.user .. "@" .. h.host, "Sent to your nternet-Link only. It is not saved.", "", true, function(pw) connect(h, pw) end)
   else connect(h, "") end
 end
 local function newHost()
@@ -2224,7 +2224,7 @@ function Term.paint(gc)
   local W, H = Kit.W, Kit.H
   local top = Kit.HEADER + 3
   if not X.host then
-    Kit.textC(gc, "nLink Shell", W / 2, 60, T.text, 14, "b")
+    Kit.textC(gc, "nternet-Link Shell", W / 2, 60, T.text, 14, "b")
     Kit.textC(gc, "enter: connect to a host", W / 2, 88, T.muted, 9)
     Kit.textC(gc, "Log in to a server or a Raspberry Pi from the keypad.", W / 2, 104, T.faint, 8)
     return
@@ -2438,7 +2438,7 @@ local function setFix(lat, lon, alt, vel, vis, ts)
 end
 local function poll()
   if O.polling or not Kit.S.ready then return end
-  if not Kit.has("fetch") then O.err = "This firmware cannot fetch web data: update nLink" return end
+  if not Kit.has("fetch") then O.err = "This firmware cannot fetch web data: update nternet-Link" return end
   O.polling, O.lastPoll = true, Kit.now()
   Kit.send("JGET " .. ISS_URL .. "\tlatitude,longitude,altitude,velocity,visibility,timestamp", function(kind, data)
     O.polling = false
@@ -2617,7 +2617,7 @@ local function pct(q)
 end
 local function fetch(q, rangeIdx, done)
   if K.busy or not Kit.S.ready then return false end
-  if not Kit.has("fetch") then Kit.status("This firmware cannot fetch web data: update nLink", "err") return false end
+  if not Kit.has("fetch") then Kit.status("This firmware cannot fetch web data: update nternet-Link", "err") return false end
   local r = RANGES[rangeIdx]
   K.busy = true
   Kit.send("JGET " .. string.format(QUOTE_URL, urlenc(q.sym), r[2], r[3]) .. "\t" .. PATHS, function(kind, data)
@@ -2810,7 +2810,7 @@ local function power(on)
   Kit.send(on and "HID ON" or "HID OFF", function(kind, data)
     if kind == "error" then Kit.status(tostring(data), "err") return end
     D.on = on; D.host = nil
-    Kit.status(on and "Bluetooth on: pair with \"nLink Deskpad\" on your computer" or "Bluetooth off", on and "ok" or "info")
+    Kit.status(on and "Bluetooth on: pair with \"nternet Deskpad\" on your computer" or "Bluetooth off", on and "ok" or "info")
   end)
 end
 
@@ -2821,13 +2821,13 @@ function Pad.paint(gc)
   local W, H = Kit.W, Kit.H
   local x, y, w, h = padRect()
   Kit.rgb(gc, D.host and T.ok or (D.on and T.warn or T.line)); gc:fillArc(10, Kit.HEADER + 7, 8, 8, 0, 360)
-  Kit.text(gc, D.host and ("Controlling " .. D.host) or (D.on and "Waiting: pair with \"nLink Deskpad\"" or "Bluetooth is off"), 24, Kit.HEADER + 4, T.text, 9, "b")
+  Kit.text(gc, D.host and ("Controlling " .. D.host) or (D.on and "Waiting: pair with \"nternet Deskpad\"" or "Bluetooth is off"), 24, Kit.HEADER + 4, T.text, 9, "b")
   if D.scrollMode then Kit.textR(gc, "SCROLL", W - 10, Kit.HEADER + 5, T.accent, 8, "b") end
   Kit.rgb(gc, T.line); Kit.rrect(gc, x, y, w, h, 10)
   Kit.rgb(gc, T.card); Kit.rrect(gc, x + 1, y + 1, w - 2, h - 2, 9)
   if not D.on then
     Kit.textC(gc, "enter: turn on Bluetooth", W / 2, y + h / 2 - 14, T.accent, 11, "b")
-    Kit.textC(gc, "Then pair your computer with nLink Deskpad.", W / 2, y + h / 2 + 6, T.faint, 8)
+    Kit.textC(gc, "Then pair your computer with nternet Deskpad.", W / 2, y + h / 2 + 6, T.faint, 8)
   else
     Kit.textC(gc, "touchpad: move     click: click", W / 2, y + h / 2 - 16, T.faint, 8)
     Kit.textC(gc, "keys type on the computer", W / 2, y + h / 2 - 4, T.faint, 8)
@@ -3000,7 +3000,7 @@ local EACH = { "feed.%d.post.labels.*.val", "feed.%d.post.author.labels.*.val", 
                "feed.%d.post.record.text", "feed.%d.post.cid" }
 -- Photo descriptions can be long and a reply stops at 6000 bytes, so they go last.
 local LAST = { "feed.%d.post.embed.images.0.alt", "feed.%d.post.cid" }
-local MAX_CMD = 1080            -- the nLink drops longer command lines
+local MAX_CMD = 1080            -- the nternet-Link drops longer command lines
 local PER_PAGE = 4              -- posts per request, when the command has room for them
 local AHEAD = 4                 -- load more when fewer than this many posts are left
 local KEEP = 60                 -- posts kept to scroll back through
@@ -3260,7 +3260,7 @@ function Feed.paint(gc)
   local W, H = Kit.W, Kit.H
   local p = S.posts[S.at]
   if not p then
-    local msg = S.err or (not Kit.S.ready and "Plug in your nLink") or (S.ended and "Nothing to show in this feed right now") or "Loading " .. FEEDS[S.feed][1] .. "..."
+    local msg = S.err or (not Kit.S.ready and "Plug in your nternet-Link") or (S.ended and "Nothing to show in this feed right now") or "Loading " .. FEEDS[S.feed][1] .. "..."
     local hint = (S.err or S.ended) and "enter: try again     right: next feed" or (Kit.S.ready and not Kit.S.wifi.up and "Not on Wi-Fi yet? Press shift + tab") or ""
     gc:setFont("sansserif", "b", 11)
     Kit.textC(gc, Kit.fit(gc, msg, W - 20), W / 2, 90, S.err and T.err or T.muted, 11, "b")
@@ -3453,7 +3453,7 @@ local function getPic(p, zoom)
       data = tostring(data)
       if data:find("UNPLUGGED", 1, true) or data:find("TIMED OUT", 1, true) or data:find("NO RESPONSE", 1, true) or data:find("PIC NET", 1, true) then
         M.err, M.errT = "The picture did not arrive", Kit.now()          -- worth another try in a moment
-      elseif not p.small then p.small = true                             -- too big for the nLink's memory: ask for a smaller original
+      elseif not p.small then p.small = true                             -- too big for the nternet-Link's memory: ask for a smaller original
       else p.bad = true; if zoom then M.zoom = nil; p.bad = nil; p.noZoom = true end end
     elseif q == M.q then
       M.err = nil
@@ -3585,7 +3585,7 @@ function Memes.paint(gc)
     M.paintMs = Kit.now() - t0
   else
     local old = Kit.S.ready and not Kit.has("pic")
-    local msg = not Kit.S.ready and "Plug in your nLink" or old and "Pictures need nLink firmware 5.8 or newer" or M.err
+    local msg = not Kit.S.ready and "Plug in your nternet-Link" or old and "Pictures need firmware 5.8 or newer" or M.err
                 or (M.ended and not p and "That was every meme. Nice work.") or "Loading " .. CHANNELS[M.ch][1] .. "..."
     gc:setFont("sansserif", "b", 11)
     Kit.textC(gc, Kit.fit(gc, msg, W - 20), W / 2, 78, M.err and T.err or T.muted, 11, "b")
@@ -3703,9 +3703,9 @@ Kit.register(App)
 end
 
 -- ===========================================================================
--- Speed test: measures the link between the calculator and the nLink, and how
+-- Speed test: measures the link between the calculator and the nternet-Link, and how
 -- fast the calculator can draw a picture made of coloured blocks.
---   The bulk test reads a stored app from the nLink, so install one app first.
+--   The bulk test reads a stored app from the nternet-Link, so install one app first.
 -- ===========================================================================
 do
 local T = {
@@ -3740,9 +3740,9 @@ local function paintPic(gc)
   end
   p.n = p.n + 1; p.spent = p.spent + Kit.now() - t
 end
--- 2. bulk: pieces of a stored app, straight from the nLink's own storage
+-- 2. bulk: pieces of a stored app, straight from the nternet-Link's own storage
 local function bulkTest()
-  S.step = "Reading data from the nLink"
+  S.step = "Reading data from the nternet-Link"
   Kit.send("APPS LIST", function(kind, data)
     local name, size
     for line in ((kind == "result" and data or "") .. "\n"):gmatch("(.-)\n") do
@@ -3767,7 +3767,7 @@ end
 -- 1. round trips: the smallest question and answer
 local function start()
   if S.run then return end
-  if not Kit.S.ready then S.note = "Plug in your nLink first" return end
+  if not Kit.S.ready then S.note = "Plug in your nternet-Link first" return end
   S.run, S.ping, S.rate, S.draw, S.note = true, nil, nil, {}, nil
   S.step = "Timing " .. PINGS .. " round trips"
   local n, t0 = 0, Kit.now()
@@ -3794,7 +3794,7 @@ function Main.paint(gc)
     y = y + 31
   end
   row("Round trip", S.ping and string.format("%.0f ms", S.ping), "question and answer, average of " .. PINGS)
-  row("Link speed", S.rate and string.format("%.0f bytes/s", S.rate), "data from the nLink to the calculator")
+  row("Link speed", S.rate and string.format("%.0f bytes/s", S.rate), "data from the nternet-Link to the calculator")
   for i, z in ipairs(SIZES) do
     local d = S.draw[i]
     row(string.format("Picture, %d x %d", z[1], z[2]), d and string.format("%.0f ms", d),
@@ -3823,7 +3823,7 @@ end
 
 -- ===========================================================================
 -- Weather: a small EXAMPLE app. Copy this file to start your own.
--- It shows the whole pattern: a theme, pages, a web request through the nLink,
+-- It shows the whole pattern: a theme, pages, a web request through the nternet-Link,
 -- the clock, saved settings, and registering with the kit.
 --   Needs firmware capabilities: fetch (JGET) and time.
 --   Data: open-meteo.com (free, no key). Location: ip-api.com, or type it in.
@@ -3847,7 +3847,7 @@ local S = { lat = nil, lon = nil, place = "", now = nil, hi = {}, lo = {}, at = 
 local function shown(c) return S.fahrenheit and (c * 9 / 5 + 32) or c end
 local function numbers(csv) local t = {}; for v in (csv .. ","):gmatch("([^,]*),") do t[#t + 1] = tonumber(v) end return t end
 
--- 3. Talking to the internet: ask the nLink, get the answer in a callback.
+-- 3. Talking to the internet: ask the nternet-Link, get the answer in a callback.
 local function refresh()
   if S.busy or not Kit.S.ready or not S.lat then return end
   S.busy = true
@@ -3917,7 +3917,7 @@ function App.open()                                           -- runs each time 
   S.lat, S.lon, S.place = Kit.load("wx_lat"), Kit.load("wx_lon"), Kit.load("wx_place", "")
   S.fahrenheit = tonumber(Kit.load("wx_f", 0)) == 1
 end
-function App.onLink(up) if up then refresh() end end          -- the nLink was plugged in (or the app opened while it was)
+function App.onLink(up) if up then refresh() end end          -- the nternet-Link was plugged in (or the app opened while it was)
 function App.onWifi(up) if up then refresh() end end          -- Wi-Fi came up
 App.menu = {                                                  -- extra items in the calculator's menu key
   { "Find my location", function() locate() end },
