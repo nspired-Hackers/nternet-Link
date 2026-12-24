@@ -69,6 +69,13 @@ Pong, Tic Tac Toe, Connect 4 and Battleship, against the calculator or a friend 
 
 ![Arcade](v6/docs/img/app_arcade.png)
 
+### Putt Online
+18 holes of minigolf for 2 to 4 calculators. One player hosts, the others type a 4 letter code, and
+everyone plays each hole at the same time. For one calculator, get
+[Putt](https://github.com/nspired-Hackers/nspire-apps/tree/main/apps/Putt) instead.
+
+![Putt Online](v6/docs/img/app_putt.png)
+
 ### Shell
 A terminal for remote computers.
 

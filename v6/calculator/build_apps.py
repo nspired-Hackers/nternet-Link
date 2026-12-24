@@ -17,7 +17,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 APPS = {
     "messenger": ("Messenger", "1.0.0", "bus", "Chat rooms between calculators"),
     "arcade":    ("Arcade", "1.0.1", "", "Pong, Connect 4, Battleship and more"),
-    "shell":     ("Shell", "1.0.1", "tcp", "SSH and telnet terminal"),
+    "putt":      ("Putt Online", "1.0.0", "bus", "Minigolf with 1 to 3 friends"),
+    "shell":     ("Shell", "1.0.2", "tcp", "SSH and telnet terminal"),
     "orbit":     ("Orbit", "1.0.0", "fetch", "Track the space station live"),
     "ticker":    ("Ticker", "1.0.0", "fetch", "Live markets watchlist and charts"),
     "deskpad":   ("Deskpad", "1.0.0", "hid", "Bluetooth mouse and keyboard"),

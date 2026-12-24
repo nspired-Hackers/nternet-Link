@@ -35,11 +35,11 @@ def device():
 
 # ---------------------------------------------------------------- suite: home + Wi-Fi + QR
 d = device(); s = Sim(os.path.join(CALC, "nlink_apps.lua"), d); s.run(500)
-check(s.ev("Kit.S.ready") and s.ev("#Kit.apps") == 9, "suite loads, says hello, 9 apps on the home screen")
+check(s.ev("Kit.S.ready") and s.ev("#Kit.apps") == 10, "suite loads, says hello, 10 apps on the home screen")
 shot(s, "00_home")
-for _ in range(2): s.key("arrowDown")
-shot(s, "00_home_more"); check(s.has("Weather") and s.has("nScroll"), "the home screen scrolls to the third row")
-for _ in range(2): s.key("arrowUp")
+for _ in range(3): s.key("arrowDown")
+shot(s, "00_home_more"); check(s.has("Weather") and s.has("nScroll"), "the home screen scrolls to the last row")
+for _ in range(3): s.key("arrowUp")
 s.key("enterKey"); s.key("backtabKey"); s.run(500)
 check(s.has("SAVED NETWORKS") and "SCANT" in d.sent, "every app has the Wi-Fi page; it scans on first open")
 s.key("enterKey"); s.run(500)
@@ -135,11 +135,11 @@ s = Sim(os.path.join(CALC, "nlink_launcher.lua"), d); s.run(500)
 check("APPS LIST" in d.sent and s.has("No apps installed yet."), "launcher asks the board for its apps (none yet)")
 shot(s, "70_launcher_empty")
 s.key("tabKey"); s.run(600)
-check("APPS CATALOG" in d.sent and s.has("Messenger") and s.has("Ticker"), "the Store lists the catalog")
+check("APPS CATALOG" in d.sent and s.has("Messenger") and s.has("Putt Online"), "the Store lists the catalog")
 shot(s, "71_store")
 s.key("arrowDown"); s.key("arrowDown"); s.key("enterKey"); s.run(600)          # Messenger
 while s.ev("Kit.S.toast") is not None: s.run(300)
-for _ in range(4): s.key("arrowDown")
+for _ in range(5): s.key("arrowDown")
 s.key("enterKey"); s.run(600)                                                  # Ticker
 check(sorted(d.store) == ["messenger", "ticker"], "installing from the Store puts the app files on the board")
 shot(s, "72_store_installed")
@@ -356,6 +356,18 @@ s.key("arrowDown"); s.key("enterKey"); s.run(300)                       # host a
 ch = [c for c in d.sent if c.startswith("BUS JOIN g.")][-1][9:]
 d.event("BUS %s\tc3d4\tj" % ch); s.run(4000); d.sent.clear(); d.event("BUS %s\tc3d4\tj" % ch); s.run(300)
 check(any(c.startswith("BUS SEND %s\ts" % ch) for c in d.sent), "arcade host repeats the start for a guest who missed it")
+
+# ---------------------------------------------------------------- keys the CX keypad does not have
+d = device(); s = Sim(os.path.join(CALC, "nlink_shell.lua"), d); s.run(400)
+s.lua.execute('Kit.goPageId("hosts")'); s.run(200)
+for ch in ("\xc3\xb7", "\xc3\x97", "\xe2\x88\x92"): s.lua.execute("Kit.prompt('t','p','',false,function(v) KEYT=(KEYT or '')..v end)"); s.lua.globals().sim_key("charIn", ch); s.key("enterKey")
+check(s.ev("KEYT") == "/*-", "the divide, multiply and (-) keys type / * -")
+s.key("escapeKey"); s.lua.execute('Kit.goPageId("term")'); s.key("enterKey")
+# ---------------------------------------------------------------- putt online: three calculators (putt_net.py tests it properly)
+import random, putt_net; random.seed(12)
+net, ps = putt_net.gather(["Otis", "Maya", "Jt"]); shot(ps[0].s, "60_putt_lobby"); ps[0].key("enterKey"); putt_net.run(net, ps, 1500)
+check(all(p.g("state") == "play" for p in ps), "putt online starts on three calculators")
+putt_net.play(net, ps, limit=3600); shot(ps[1].s, "61_putt_online")
 
 cols = 4; rows = (len(shots) + cols - 1) // cols
 sheet = Image.new("RGB", (cols * 480, rows * 320), "black")

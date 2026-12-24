@@ -1,6 +1,7 @@
 messenger	12179	0401	title=Messenger;ver=1.0.0;needs=bus;blurb=Chat rooms between calculators
 arcade	20846	EE8D	title=Arcade;ver=1.0.1;needs=;blurb=Pong, Connect 4, Battleship and more
-shell	9764	8BD8	title=Shell;ver=1.0.1;needs=tcp;blurb=SSH and telnet terminal
+putt	31977	8DA2	title=Putt Online;ver=1.0.0;needs=bus;blurb=Minigolf with 1 to 3 friends
+shell	10378	4C50	title=Shell;ver=1.0.2;needs=tcp;blurb=SSH and telnet terminal
 orbit	12498	4A8E	title=Orbit;ver=1.0.0;needs=fetch;blurb=Track the space station live
 ticker	9267	475E	title=Ticker;ver=1.0.0;needs=fetch;blurb=Live markets watchlist and charts
 deskpad	8948	02DC	title=Deskpad;ver=1.0.0;needs=hid;blurb=Bluetooth mouse and keyboard

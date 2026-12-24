@@ -5,7 +5,7 @@
 --   home screen when more than one app is in the script.
 --   tab / shift+tab: next / previous page     esc: back (home from an app)
 -- ===========================================================================
-Kit = { apps = {}, VERSION = "6.0.0" }
+Kit = { apps = {}, VERSION = "6.0.1" }
 do
 local W, H = 318, 212
 local HEADER, STATUS_H, M = 20, 12, 6
@@ -754,7 +754,12 @@ end
 local function homeMove(d)
   S.homeSel = Kit.clamp(S.homeSel + d, 1, #Kit.apps); redraw()
 end
+-- The CX keypad has no / or * keys: it has the divide and multiply keys, and a (-) key. Whatever symbol they
+-- send becomes the plain character, so paths, addresses and passwords come out right.
+local PLAIN = { ["\195\183"] = "/", ["\195\151"] = "*", ["\194\183"] = "*", ["\226\136\151"] = "*", ["\226\136\146"] = "-", ["\226\128\147"] = "-",
+  ["\239\128\128"] = "E", ["\226\128\178"] = "'", ["\226\128\179"] = "\"", ["\226\128\152"] = "'", ["\226\128\153"] = "'", ["\226\128\156"] = "\"", ["\226\128\157"] = "\"" }
 function on.charIn(ch)
+  ch = PLAIN[ch] or ch
   if S.qrShow then S.qrShow = false redraw() return end
   if S.confirm or S.pick then return end
   if S.modal then S.modal.text = S.modal.text .. ch redraw() return end

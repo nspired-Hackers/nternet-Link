@@ -23,4 +23,12 @@ for a in json.load(open(here + "/approved_apps.json", encoding="utf-8")):
     subprocess.run([luna, os.path.join(here, "..", a["script"]), dst], check=True, stdout=subprocess.DEVNULL)
     b = open(dst, "rb").read(); assert b[:7] == b"*TIMLP0", a["title"]
     rows.append(dict(title=a["title"], file=name, size=len(b), sha256=hashlib.sha256(b).hexdigest(), blurb=a["blurb"], solo=a["works_alone"], author=a["author"], link=a["author_link"]))
-json.dump(rows, open(out + "/apps.json", "w"), indent=1); print(len(rows), "apps,", sum(r["size"] for r in rows), "bytes")
+# the page also lists apps that are not in this repo (standalone and Ndless ones): keep those, and the pictures
+try: old = json.load(open(out + "/apps.json", encoding="utf-8"))
+except (OSError, ValueError): old = []
+pics = {o["title"]: o["img"] for o in old if o.get("img")}
+for r in rows:
+    r["kind"] = "link"
+    if r["title"] in pics: r["img"] = pics[r["title"]]
+rows += [o for o in old if o.get("kind", "link") != "link"]
+json.dump(rows, open(out + "/apps.json", "w"), indent=1); print(len(rows), "apps,", sum(r.get("size", 0) for r in rows), "bytes")

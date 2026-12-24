@@ -1,4 +1,4 @@
---@app title=Shell;ver=1.0.1;needs=tcp;blurb=SSH and telnet terminal
+--@app title=Shell;ver=1.0.2;needs=tcp;blurb=SSH and telnet terminal
 do
 local T = {
 bg = { 2, 11, 5 }, card = { 8, 34, 16 }, card2 = { 14, 60, 28 }, line = { 30, 120, 60 },
@@ -140,10 +140,15 @@ function Term.paste(t) write(t) end
 function Term.back()
 if not X.host then return false end
 Kit.pick("Terminal", {
+{ "Type a symbol...", "sym" },
 { "Send Ctrl+C (stop)", "\3" }, { "Send Ctrl+D (log out)", "\4" }, { "Send Esc", "\27" }, { "Send Ctrl+Z", "\26" },
 { "Send Ctrl+L (clear)", "\12" }, { "Scroll back", "scroll" }, { "Disconnect", "close" }, { "Hosts page", "hosts" }, { "Home (all apps)", "home" },
 }, "\3", function(v)
-if v == "scroll" then X.scroll = math.min(#X.lines - 1, X.scroll + ROWS - 2)
+if v == "sym" then
+local L = {}
+for _, q in ipairs({ { "|", "pipe" }, { "~", "home folder" }, { "_", "underscore" }, { ":", "colon" }, { ";", "semicolon" }, { "'", "quote" }, { "\"", "double quote" }, { "&", "and" }, { "$", "dollar" }, { "#", "hash" }, { "@", "at" }, { "!", "bang" }, { "?", "question mark" }, { "%", "percent" }, { "\\", "backslash" }, { "`", "backtick" }, { "<", "less than" }, { ">", "greater than" }, { "[", "open" }, { "]", "close" }, { "{", "open" }, { "}", "close" } }) do L[#L + 1] = { q[1] .. "   " .. q[2], q[1] } end
+Kit.pick("Symbol", L, "|", write)
+elseif v == "scroll" then X.scroll = math.min(#X.lines - 1, X.scroll + ROWS - 2)
 elseif v == "close" then close(); say("[disconnected]")
 elseif v == "hosts" then Kit.goPageId("hosts")
 elseif v == "home" then if not Kit.goHome() then Kit.goPageId("hosts") end

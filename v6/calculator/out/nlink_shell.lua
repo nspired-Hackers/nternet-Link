@@ -450,7 +450,7 @@ function NLink:cfgGet(key)          return self:command("CFG GET " .. key) end
 --   home screen when more than one app is in the script.
 --   tab / shift+tab: next / previous page     esc: back (home from an app)
 -- ===========================================================================
-Kit = { apps = {}, VERSION = "6.0.0" }
+Kit = { apps = {}, VERSION = "6.0.1" }
 do
 local W, H = 318, 212
 local HEADER, STATUS_H, M = 20, 12, 6
@@ -1199,7 +1199,12 @@ end
 local function homeMove(d)
   S.homeSel = Kit.clamp(S.homeSel + d, 1, #Kit.apps); redraw()
 end
+-- The CX keypad has no / or * keys: it has the divide and multiply keys, and a (-) key. Whatever symbol they
+-- send becomes the plain character, so paths, addresses and passwords come out right.
+local PLAIN = { ["\195\183"] = "/", ["\195\151"] = "*", ["\194\183"] = "*", ["\226\136\151"] = "*", ["\226\136\146"] = "-", ["\226\128\147"] = "-",
+  ["\239\128\128"] = "E", ["\226\128\178"] = "'", ["\226\128\179"] = "\"", ["\226\128\152"] = "'", ["\226\128\153"] = "'", ["\226\128\156"] = "\"", ["\226\128\157"] = "\"" }
 function on.charIn(ch)
+  ch = PLAIN[ch] or ch
   if S.qrShow then S.qrShow = false redraw() return end
   if S.confirm or S.pick then return end
   if S.modal then S.modal.text = S.modal.text .. ch redraw() return end
@@ -1477,10 +1482,15 @@ function Term.paste(t) write(t) end
 function Term.back()
   if not X.host then return false end
   Kit.pick("Terminal", {
+    { "Type a symbol...", "sym" },
     { "Send Ctrl+C (stop)", "\3" }, { "Send Ctrl+D (log out)", "\4" }, { "Send Esc", "\27" }, { "Send Ctrl+Z", "\26" },
     { "Send Ctrl+L (clear)", "\12" }, { "Scroll back", "scroll" }, { "Disconnect", "close" }, { "Hosts page", "hosts" }, { "Home (all apps)", "home" },
   }, "\3", function(v)
-    if v == "scroll" then X.scroll = math.min(#X.lines - 1, X.scroll + ROWS - 2)
+    if v == "sym" then                                    -- the keypad has no keys for these
+      local L = {}
+      for _, q in ipairs({ { "|", "pipe" }, { "~", "home folder" }, { "_", "underscore" }, { ":", "colon" }, { ";", "semicolon" }, { "'", "quote" }, { "\"", "double quote" }, { "&", "and" }, { "$", "dollar" }, { "#", "hash" }, { "@", "at" }, { "!", "bang" }, { "?", "question mark" }, { "%", "percent" }, { "\\", "backslash" }, { "`", "backtick" }, { "<", "less than" }, { ">", "greater than" }, { "[", "open" }, { "]", "close" }, { "{", "open" }, { "}", "close" } }) do L[#L + 1] = { q[1] .. "   " .. q[2], q[1] } end
+      Kit.pick("Symbol", L, "|", write)
+    elseif v == "scroll" then X.scroll = math.min(#X.lines - 1, X.scroll + ROWS - 2)
     elseif v == "close" then close(); say("[disconnected]")
     elseif v == "hosts" then Kit.goPageId("hosts")
     elseif v == "home" then if not Kit.goHome() then Kit.goPageId("hosts") end
