@@ -1,5 +1,5 @@
 [
-  {"title": "AI Chat", "script": "chat/nlink_v5_calc.lua", "blurb": "Ask questions and read worked steps.", "works_alone": false, "author": "OtterCAD", "author_link": "https://github.com/OtterCadGH"},
+  {"title": "Chat-Nspire", "ai": true, "script": "chat/nlink_v5_calc.lua", "blurb": "Ask questions and read worked steps.", "works_alone": false, "author": "OtterCAD", "author_link": "https://github.com/OtterCadGH"},
   {"title": "nScroll", "script": "out/nlink_scroll.lua", "blurb": "Live memes, photos and text posts.", "works_alone": false, "author": "OtterCAD", "author_link": "https://github.com/OtterCadGH"},
   {"title": "Arcade", "script": "out/nlink_arcade.lua", "blurb": "Pong, Tic Tac Toe, Connect 4 and Battleship. Play the calculator, or a friend over Wi-Fi.", "works_alone": true, "author": "OtterCAD", "author_link": "https://github.com/OtterCadGH"},
   {"title": "Putt Online", "script": "out/nlink_putt.lua", "blurb": "Minigolf with 1 to 3 friends over Wi-Fi. Everyone plays at once.", "works_alone": false, "author": "OtterCAD", "author_link": "https://github.com/OtterCadGH"},

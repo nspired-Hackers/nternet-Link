@@ -43,11 +43,11 @@ The page is in beta, and most apps need the nternet-Link module.
 Every app has a Wi-Fi page: scan a QR code with your phone to put the calculator on a new
 network in seconds. Each app has its own look.
 
-### AI Chat
+### Chat-Nspire
 The headline app. Ask questions, get step by step help with real math notation, and pick
 your AI provider.
 
-![AI Chat](v6/docs/img/app_ai_chat.png)
+![Chat-Nspire](v6/docs/img/app_chat_nspire.png)
 
 ### nScroll
 Memes and photos, one per screen, drawn at the calculator's own resolution. Flip through 15
@@ -144,7 +144,7 @@ game for class reviews.
 
 | Folder | What it is |
 |---|---|
-| `v6/calculator/` | The apps, the shared app kit, the launcher and Store, and AI Chat |
+| `v6/calculator/` | The apps, the shared app kit, the launcher and Store, and Chat-Nspire (AI chat) |
 | `v6/calculator/out/` | Ready to load files, one per app plus an all in one |
 | `v6/calculator/website/` | The approved apps on the upload page, and the script that builds them |
 | `v6/test/` | The simulator and tests |
@@ -156,11 +156,20 @@ device launches.
 
 ## Questions
 
+**Who makes nternet-Link, and is it affiliated with TI or an AI company?**
+*An independent, open source project.* I go by OtterCAD, and nternet-Link is something I have been developing over years. I came up with the concept, designed the circuit board and the housing, and I assemble every one myself. The apps are free and their code is public, so anyone can read it, change it or build their own.
+
+*Not affiliated with anyone.* nternet-Link and Chat-Nspire are not made by, sponsored by or endorsed by Texas Instruments, or by any AI company, including OpenAI, Anthropic, Google and Groq. Chat-Nspire only connects to the AI service you choose, using your own key. All product names belong to their owners.
+
+*Never for academic dishonesty.* This should never be used to cheat. Do not use it on a test, a quiz or any work where your teacher, school or exam does not allow it. Take the module off before an exam. It is made for learning, building things and having fun with a calculator you already own. AI also gets things wrong, so check what it tells you.
+
+*Questions, or need help?* If there is anything at all you want to ask, please [reach out to me on Discord](https://discord.gg/bBMqzaBu6B). Thanks!
+
 **Can a TI-Nspire CX connect to the internet?**
 Not on its own. The TI-Nspire CX and CX II have no built in internet access, and TI's own wireless adapter links calculators to a teacher's classroom system, not to the web. nternet-Link is a small module that plugs into the top of the calculator and puts it on ordinary Wi-Fi.
 
 **Can you use ChatGPT on a TI-Nspire?**
-Yes, with nternet-Link. Its AI Chat app talks to ChatGPT, Claude, Gemini, Groq or OpenRouter from the calculator screen. You use your own key from the AI service you pick, and some of them have a free tier.
+Yes, with nternet-Link. Its Chat-Nspire app talks to ChatGPT, Claude, Gemini, Groq or OpenRouter from the calculator screen. You use your own key from the AI service you pick, and some of them have a free tier.
 
 **Which calculators does nternet-Link work with?**
 It is made for the color TI-Nspire CX family: CX, CX CAS, CX II and CX II CAS. The apps need calculator software 4.5 or newer. It does not fit the TI-84 or the older black and white TI-Nspire.

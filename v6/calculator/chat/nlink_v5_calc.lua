@@ -1697,8 +1697,8 @@ local function drawHeader(gc)
   if not S.introT then spark(gc, 10, 10, 6, C.accent) end   -- (during the intro the big logo flies here)
   rgb(gc, C.text); gc:setFont(SERIF, "b", 10)
   local tx = 22
-  gc:drawString("nternet-Link", tx, 3, "top")
-  local x = tx + gc:getStringWidth("nternet-Link") + 12
+  gc:drawString("Chat-Nspire", tx, 3, "top")
+  local x = tx + gc:getStringWidth("Chat-Nspire") + 12
 
   -- status on the far right
   local color, label
@@ -2198,7 +2198,7 @@ local HELP = {
   { "ctrl w", "close this document (esc cannot close it)" },
   { "home", "leave it open and go to the home screen" },
   { "h", "About" },
-  { "", "nternet-Link V5, open source: github.com/nspired-Hackers" },
+  { "", "Chat-Nspire, open source: github.com/nspired-Hackers" },
   { "", "AI can make mistakes. Check important answers." },
   { "screen", "@screen" },
 }
