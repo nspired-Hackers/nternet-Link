@@ -1003,7 +1003,7 @@ local function box(gc, c, x, y, w, h) col(gc, c); gc:fillRect(x, y, w, h) end
 local function rbox(gc, c, x, y, w, h)                         -- soft corners
   col(gc, c); gc:fillRect(x + 1, y, w - 2, h); gc:fillRect(x, y + 1, w, h - 2)
 end
-local function font(gc, size, bold) gc:setFont("sansserif", bold and "b" or "r", size) end
+local function font(gc, size, bold) gc:setFont("sansserif", bold and "b" or "r", size == 8 and 7 or size) end
 local function text(gc, s, x, y, c, al)
   col(gc, c)
   if al then local w = gc:getStringWidth(s); x = al == "c" and x - w / 2 or x - w end
@@ -1039,7 +1039,7 @@ end
 
 Scr = {}                                   -- every screen: paint(gc), key(k), and optionally step(dt), enter()
 cur = "title"
-UI = { mode = 1, menu = 1, pops = {}, auto = true, slow = 0, paints = 0, det = 0 }
+UI = { mode = 1, menu = 1, pops = {}, auto = true, slow = 0, paints = 0, det = 0, ms = 60, sq = 20 }
 function go(name) cur = name; UI.hold = nil; local s = Scr[name]; if s.enter then s.enter() end end
 local function pop(t, x, y, c) local p = UI.pops; p[#p + 1] = { t = t, x = x, y = y, c = c or SUN, a = 0 }; if #p > 7 then table.remove(p, 1) end end
 local function drawPops(gc)
@@ -1089,6 +1089,7 @@ function Scr.title.paint(gc)
   LR, LG, LB, LAMP = 1, 1, 1, false
   out = {}; lemon(22, 51, 13); lemon(296, 51, 13); drawOps(gc, out)
   box(gc, INK, 0, 168, 318, 44)
+  font(gc, 7); text(gc, "v1.2", 312, 198, SOFT, "r")
   font(gc, 12, true)
   text(gc, S.play > 5 and "Press enter to continue" or "Press enter to open your stand", 159, 170, PAPER, "c")
   font(gc, 9)
@@ -1233,15 +1234,29 @@ end
 ---------------------------------------------------------------- squeezing
 local Q = { t = 0, zone = 0.5, half = 0.09, squash = 0, fill = 0, cool = 0, drops = {}, last = nil, lastT = 0, serve = 0 }
 Scr.squeeze = { live = true }
-function Scr.squeeze.enter() Q.t = 0; Q.zone = 0.62; Q.last = nil; Q.cool = 0.3; Q.drops = {} end
+function Scr.squeeze.enter() Q.t = 0; Q.zone = 0.62; Q.last = nil; Q.cool = 0.3; Q.shown, Q.shown2, Q.dirty = nil, nil, true end
 local function mark() local p = Q.t % 2; return p < 1 and p or 2 - p end
 function Scr.squeeze.step(dt)
+  dt = min(dt, 0.1)                        -- a slow picture must not make the bar leap
   Q.t = Q.t + dt * (0.95 + min(S.combo, 24) * 0.022)
-  Q.cool = max(0, Q.cool - dt); Q.squash = max(0, Q.squash - dt * 5); Q.lastT = max(0, Q.lastT - dt); Q.serve = max(0, Q.serve - dt * 1.6)
-  for i = #Q.drops, 1, -1 do local d = Q.drops[i]; d.x = d.x + d.vx * dt; d.y = d.y + d.vy * dt; d.vy = d.vy + 420 * dt; if d.y > 150 then table.remove(Q.drops, i) end end
+  Q.cool = max(0, Q.cool - dt)
+  if Q.lastT > 0 then Q.lastT = max(0, Q.lastT - dt); if Q.lastT == 0 then Q.squash, Q.dirty = 0, true end end
+  local n = E.toasts[1]; local key = n and (n.life > 2.4 and n or n.t)
+  if key ~= Q.toast then Q.toast, Q.dirty = key, true end
 end
-local QW, QG = 0.055, 0.15                 -- half widths of the perfect and good zones
+-- the part to redraw: just the meter, unless the scene behind it changed
+function Scr.squeeze.region() if Q.dirty then Q.dirty = false; return end return 0, 157, 318, 25 end
+local QW, QG = 0.085, 0.2                  -- half widths of the perfect and good zones
 local FACES = { { 238, 196, 160 }, { 176, 122, 84 }, { 224, 172, 128 }, { 120, 82, 60 }, { 246, 212, 184 } }
+local function meter(gc)
+  box(gc, INK, 0, 157, 318, 25)
+  local X, W = 12, 294
+  box(gc, PANEL2, X, 164, W, 16)
+  local function zone(hw, c) local x0, x1 = max(0, Q.zone - hw), min(1, Q.zone + hw); box(gc, c, X + floor(x0 * W), 164, floor((x1 - x0) * W), 16) end
+  zone(QG, { 92, 166, 100 }); zone(QW, SUN)
+  local p = mark(); Q.shown2, Q.shown = Q.shown, p              -- remember what the player can see
+  box(gc, PAPER, X + floor(p * W) - 2, 160, 4, 21)
+end
 function Scr.squeeze.paint(gc)
   local T = THEME[S.city]
   local L = W3.L; LR, LG, LB, LAMP = L.r, L.g, L.b, false
@@ -1250,7 +1265,7 @@ function Scr.squeeze.paint(gc)
   LR, LG, LB = min(1, L.r + 0.25), min(1, L.g + 0.25), min(1, L.b + 0.2)
   -- the queue
   for i = 4, 1, -1 do
-    local x = 196 + i * 30 + floor(Q.serve * 30); local y = 78 + floor(sin(S.play * 2.4 + i * 1.7) * 2)
+    local x = 196 + i * 30; local y = 78 + floor(sin(S.play * 2.4 + i * 1.7) * 2)
     local n = (floor(S.squeezes / 5) + i) % 5 + 1
     gc:setColorRGB(shade(CARC[n % 4 + 1], 0.95)); gc:fillArc(x - 13, y + 18, 26, 40, 0, 360); gc:fillRect(x - 13, y + 36, 26, 24)
     gc:setColorRGB(shade(FACES[n], 1)); gc:fillArc(x - 9, y, 19, 21, 0, 360)
@@ -1282,15 +1297,11 @@ function Scr.squeeze.paint(gc)
   local f = floor(30 * (S.squeezes % 5) / 5)
   if f > 0 then gc:setColorRGB(shade({ 252, 224, 92 }, 1)); local k = f / 34 * 4; gc:fillPolygon({ floor(gx + 4 - k), 124 - f, floor(gx + 20 + k), 124 - f, gx + 19, 124, gx + 5, 124, floor(gx + 4 - k), 124 - f }) end
   gc:setColorRGB(255, 255, 255); gc:drawLine(gx + 4, 95, gx + 7, 122)
-  gc:setColorRGB(255, 232, 90); for i = 1, #Q.drops do local d = Q.drops[i]; gc:fillArc(floor(d.x), floor(d.y), 4, 4, 0, 360) end
+  if Q.squash > 0 then gc:setColorRGB(255, 232, 90); for i = 0, 3 do gc:fillArc(118 + i * 10, 80 + (i - 2) * (i - 2) * 3, 4, 5, 0, 360) end end
   -- the meter
   box(gc, INK, 0, 158, 318, 54)
-  local X, W = 12, 294
-  box(gc, PANEL2, X, 164, W, 16)
-  local function zone(hw, c) local x0, x1 = max(0, Q.zone - hw), min(1, Q.zone + hw); box(gc, c, X + floor(x0 * W), 164, floor((x1 - x0) * W), 16) end
-  zone(QG, { 92, 166, 100 }); zone(QW, SUN)
-  local m = X + floor(mark() * W); box(gc, PAPER, m - 2, 160, 4, 24)
-  if Q.lastT > 0 and Q.last then
+  meter(gc)
+  if Q.last then
     font(gc, 16, true); local t = Q.last
     text(gc, t[1], 103, 47, INK, "c"); text(gc, t[1], 102, 46, t[2], "c")
   end
@@ -1303,18 +1314,19 @@ end
 function Scr.squeeze.key(k)
   if k == "enter" or k == "space" then
     if Q.cool > 0 then return end
-    local d = abs(mark() - Q.zone)
+    -- judged on where the bar was last drawn (or the frame before), not where it has moved to since
+    local d = abs((Q.shown or mark()) - Q.zone)
+    if Q.shown2 then d = min(d, abs(Q.shown2 - Q.zone)) end
     local q = d <= QW + 0.008 and 2 or d <= QG and 1 or 0
     local v = squeezed(q)
-    Q.cool = 0.22; Q.lastT = 0.6
-    Q.last = q == 2 and { "PERFECT!", SUN } or q == 1 and { "Good", OK } or { "Miss", BAD }
+    Q.cool = 0.22; Q.lastT = 0.3
+    Q.last = q == 2 and { "PERFECT! +$" .. fmt(v), SUN } or q == 1 and { "Good +$" .. fmt(v), OK } or { "Miss", BAD }
     if q > 0 then
-      Q.squash = 1; pop("+$" .. fmt(v), 162, 84)
-      if S.squeezes % 5 == 0 then Q.serve = 1 end
-      for i = 1, W3.detail > 0 and 7 or 3 do Q.drops[#Q.drops + 1] = { x = 100, y = 92, vx = random(-90, 110), vy = -random(60, 170) } end
+      Q.squash = 1
       -- the next zone goes to the side the bar is heading for
       local up = Q.t % 2 < 1
       Q.zone = up and (random() < 0.5 and random(70, 86) or random(20, 40)) / 100 or (random() < 0.5 and random(14, 30) or random(60, 80)) / 100
+      Q.shown, Q.shown2 = nil, nil
     end
   elseif k == "esc" or k == "tab" or k == "s" then go("city") end
 end
@@ -1515,7 +1527,7 @@ Scr.options = {}
 local OPT = { "Graphics", "Copy my save", "Load a copied save", "Erase everything" }
 function Scr.options.enter() UI.op = 1; UI.sure = nil; UI.note = "Save with ctrl + S before you close the game." end
 function Scr.options.paint(gc)
-  page(gc, "Options and save", "v1.0")
+  page(gc, "Options and save", "v1.2  " .. floor(UI.ms) .. " ms")
   for i = 1, 4 do
     local y = 32 + (i - 1) * 30; local on = i == UI.op
     rbox(gc, on and SUN or PANEL2, 8, y, 302, 26); font(gc, 10, true); text(gc, OPT[i], 18, y + 4, on and INK or PAPER)
@@ -1556,21 +1568,20 @@ function Scr.win.key(k) if k == "enter" or k == "esc" then go("city") end end
 ---------------------------------------------------------------- deliveries: the road runs at you
 local V = {}
 local HZ, FZ, CAMH, NEARZ, PZ = 64, 205, 2.25, 3.0, 5.2
-local SEG, NSEG = 2.4, 32
+local SEG, NSEG = 3.2, 24
 local LANE, HALF = 1.5, 2.45
 Scr.drive = { live = true }
 function Scr.drive.enter()
-  V = { z = 0, len = 1150, x = 0, lane = 0, v = 0, boost = 3, boostT = 0, brakeT = 0, cargo = 100, coins = 0, hit = 0, shake = 0, t = 0, cars = {}, gen = 34, go = 1.6, seed = random(1000) }
+  V = { z = 0, len = 950, x = 0, lane = 0, v = 0, boost = 3, boostT = 0, brakeT = 0, cargo = 100, coins = 0, hit = 0, shake = 0, t = 0, cars = {}, gen = 34, go = 1.6, seed = random(1000) }
 end
 local function bend(i) if i < 14 then return 0 end; return (sin(i * 0.045 + V.seed) * 0.05 + sin(i * 0.017 + V.seed * 2) * 0.045) * min(1, (i - 14) / 20) end
 local function rise(i) return (sin(i * 0.061 + V.seed) * 1.1 + sin(i * 0.027) * 1.5) * min(1, i / 30) end
-function Scr.drive.step(dt)
-  dt = min(dt, 0.12)
+local function advance(dt)
   if V.done then V.done = V.done + dt; return end
   if V.go > 0 then V.go = V.go - dt; return end
   V.t = V.t + dt
   V.boostT = max(0, V.boostT - dt); V.brakeT = max(0, V.brakeT - dt); V.hit = max(0, V.hit - dt); V.shake = max(0, V.shake - dt * 3)
-  local top = (26 + V.z / V.len * 9) * (V.boostT > 0 and 1.55 or 1) * (V.brakeT > 0 and 0.55 or 1)
+  local top = (22 + V.z / V.len * 6) * (V.boostT > 0 and 1.55 or 1) * (V.brakeT > 0 and 0.55 or 1)
   V.v = V.v + (top - V.v) * min(1, dt * 3)
   V.z = V.z + V.v * dt
   local dx = V.lane * LANE - V.x
@@ -1584,20 +1595,25 @@ function Scr.drive.step(dt)
         if random() < 0.42 + hard * 0.3 then V.cars[#V.cars + 1] = { z = V.gen + random() * 2, l = l, v = 9.5, c = random(4), k = random() < 0.25 and 2 or 1 } end
       elseif random() < 0.7 then for n = 0, 2 do V.cars[#V.cars + 1] = { z = V.gen + n * 4 + 4, l = l, coin = true, v = 0 } end end
     end
-    V.gen = V.gen + 26 - hard * 5
+    V.gen = V.gen + 32 - hard * 5
   end
   for i = #V.cars, 1, -1 do
     local c = V.cars[i]
     local was = c.z - (V.z + PZ)
     c.z = c.z + c.v * dt
     local d = c.z - V.z - PZ
-    if d < 0.9 and was > -1.9 and not c.used and abs(c.l * LANE - V.x) < (c.coin and 0.85 or 0.95) then
+    if d < 0.9 and was > -1.9 and not c.used and abs(c.l * LANE - V.x) < (c.coin and 0.95 or 0.85) then
       if c.coin then c.used = true; V.coins = V.coins + 1; UI.pops[#UI.pops + 1] = { t = "+1", x = 159 + floor(V.x * 20), y = 130, c = SUN, a = 0.3 }
-      elseif V.hit <= 0 and d > -1.6 then V.cargo = max(20, V.cargo - 15); V.hit = 1.4; V.shake = 1; V.v = V.v * 0.4; c.used = true end
+      elseif V.hit <= 0 and d > -1.6 then V.cargo = max(20, V.cargo - 12); V.hit = 1.4; V.shake = 1; V.v = V.v * 0.4; c.used = true end
     end
     if d < -2.4 or c.used then table.remove(V.cars, i) end
   end
   if V.z >= V.len then V.done = 0; V.paid = delivered(V.cargo / 100, V.coins) end
+end
+
+function Scr.drive.step(dt)
+  local left = min(dt, 0.3)
+  while left > 0.001 do advance(min(left, 0.07)); left = left - 0.07 end
 end
 
 local function carShape(gc, x0, y0, k, k2, x1, y1, w, h, c, cab)          -- near end, far end
@@ -1659,7 +1675,7 @@ function Scr.drive.paint(gc)
     return 159 + (r.wx - cam) * k + sx, HZ - r.wy * k, k
   end
   local turn = V.z * 0.0006 + row[14].wx * -0.02
-  drawSky(gc, HZ + 6, turn + 3); drawHills(gc, HZ + 6, turn + 3)
+  drawSky(gc, HZ + 6, turn + 3); if W3.detail == 2 then drawHills(gc, HZ + 6, turn + 3) end
   gc:setColorRGB(shade(T.g, 0.9)); gc:fillRect(0, HZ + 7, 318, 212 - HZ)
   local things = {}
   for i = 1, #V.cars do local c = V.cars[i]; local d = c.z - V.z; if d > NEARZ and d < (NSEG - 3) * SEG then local n = floor((d + frac) / SEG); things[n] = things[n] or {}; local q = things[n]; q[#q + 1] = c end end
@@ -1667,13 +1683,13 @@ function Scr.drive.paint(gc)
   px, py = floor(px), floor(py)
   for i = NSEG - 1, 0, -1 do
     local x, y, k = P(i); x, y = floor(x), floor(y)
-    local odd = (base + i) % 2 == 0
+    local odd = floor((base + i) / 2) % 2 == 0      -- long stripes: short ones flicker at low frame rates
     if y > py and y > HZ - 30 and py < 212 then
-      if i < 22 then gc:setColorRGB(shade(T.g, (floor((base + i) / 2) % 2 == 0) and 1 or 0.93)); gc:fillRect(0, py, 318, min(212, y) - py + 1) end
+      if i < 16 then gc:setColorRGB(shade(T.g, (floor((base + i) / 3) % 2 == 0) and 1 or 0.93)); gc:fillRect(0, py, 318, min(212, y) - py + 1) end
       local w, pw = floor(HALF * k), floor(HALF * pk)
-      if i < 20 then local r, pr = floor(HALF * 1.12 * k), floor(HALF * 1.12 * pk); gc:setColorRGB(shade(odd and WHITE or RED, 0.95)); gc:fillPolygon({ x - r, y, x + r, y, px + pr, py, px - pr, py, x - r, y }) end
+      if i < 12 then local r, pr = floor(HALF * 1.12 * k), floor(HALF * 1.12 * pk); gc:setColorRGB(shade(odd and WHITE or RED, 0.95)); gc:fillPolygon({ x - r, y, x + r, y, px + pr, py, px - pr, py, x - r, y }) end
       gc:setColorRGB(shade(T.road, odd and 1 or 0.95)); gc:fillPolygon({ x - w, y, x + w, y, px + pw, py, px - pw, py, x - w, y })
-      if odd and i < 18 then
+      if odd and i < 12 then
         gc:setColorRGB(shade({ 240, 240, 230 }, 1))
         for l = -1, 1, 2 do local a, b = l * LANE / 2, 0.05; gc:fillPolygon({ floor(x + (a - b) * k), y, floor(x + (a + b) * k) + 1, y, floor(px + (a + b) * pk) + 1, py, floor(px + (a - b) * pk), py, floor(x + (a - b) * k), y }) end
       end
@@ -1681,7 +1697,7 @@ function Scr.drive.paint(gc)
     end
     -- the roadside
     local s = base + i
-    if s % 3 == 0 and i > 0 and i < 11 + W3.detail * 8 and k > 0 then
+    if s % 3 == 0 and i > 0 and i < 8 + W3.detail * 5 and k > 0 then
       for side = -1, 1, 2 do
         local n = (s * 7 + (side + 1) * 5) % 23
         local r = row[i]
@@ -1730,7 +1746,6 @@ function Scr.drive.paint(gc)
   if not (V.hit > 0 and floor(V.hit * 10) % 2 == 0) then
     local wx, wy, k = at(PZ); local wx2, wy2, k2 = at(PZ + 2.1)
     local X, Y = floor(159 + (wx + V.x - cam) * k + sx), floor(HZ - wy * k); local X2, Y2 = floor(159 + (wx2 + V.x + (V.lean or 0) * 0.35 - cam) * k2 + sx), floor(HZ - wy2 * k2)
-    Y = Y + floor(sin(S.play * 22) * (V.go > 0 and 0 or 1))
     local hw, t, yt = carShape(gc, X, Y, k, k2, X2, Y2, 1.12, 0.98, GREEN)
     gc:setColorRGB(shade(WHITE, 1)); gc:fillRect(X - hw, yt, hw * 2, 4)
     gc:setColorRGB(shade({ 54, 128, 74 }, 1)); gc:fillRect(X - floor(hw * 0.8), yt + 7, floor(hw * 0.76), floor(t * 0.62)); gc:fillRect(X + floor(hw * 0.04), yt + 7, floor(hw * 0.76), floor(t * 0.62))
@@ -1739,7 +1754,7 @@ function Scr.drive.paint(gc)
     gc:setColorRGB(shade(STEEL, 0.9)); gc:fillRect(X - hw, yt + t - 5, hw * 2, 3)
     if V.boostT > 0 then gc:setColorRGB(255, 180, 60); for n = -1, 1, 2 do gc:fillPolygon({ X + n * 18 - 5, Y - 4, X + n * 18 + 5, Y - 4, X + n * 18, Y + 10 + random(0, 8), X + n * 18 - 5, Y - 4 }) end end
   end
-  if S.w == 3 or S.w == 5 then gc:setColorRGB(200, 214, 234); for i = 1, 18 do local a, b = (i * 47 + floor(S.play * 9) * 29) % 318, (i * 61 + S.play * 400) % 212; gc:drawLine(floor(a), floor(b), floor(a + (a - 159) * 0.05), floor(b + 10)) end end
+  if S.w == 3 or S.w == 5 then gc:setColorRGB(200, 214, 234); for i = 1, 8 do local a, b = (i * 47 + floor(S.play * 9) * 29) % 318, (i * 61 + S.play * 400) % 212; gc:drawLine(floor(a), floor(b), floor(a + (a - 159) * 0.05), floor(b + 10)) end end
   -- instruments
   box(gc, INK, 0, 0, 318, 22)
   font(gc, 8, true); text(gc, "CARGO", 6, 4, SOFT); bar(gc, 44, 7, 60, 9, V.cargo / 100, V.cargo > 60 and OK or V.cargo > 30 and SUN or BAD, PANEL2)
@@ -1769,10 +1784,6 @@ end
 
 ---------------------------------------------------------------- calculator events
 local last, marked = nil, 0
-local function press(k)
-  Scr[cur].key(k)
-  platform.window:invalidate()
-end
 local function frame()
   local now = timer.getMilliSecCounter()
   local dt = last and (now - last) / 1000 or 0.05
@@ -1789,9 +1800,35 @@ local function frame()
   marked = marked + dt
   if marked > 15 and cur ~= "title" then marked = 0; if document and document.markChanged then document.markChanged() end end
 end
+-- A calculator draws far slower than a computer. The clock is paced to the drawing time, and a new picture is
+-- never requested while the last one is still waiting, or the requests pile up and the game stops responding.
+local period, pending, asked, ticked, ERR, part = 0.1, false, 0, 0, nil, false
+local function fail(e) if not ERR then ERR = tostring(e); LASTERR = ERR end end
+local function redraw(x, y, w, h)
+  pending, asked, part = true, timer.getMilliSecCounter(), x ~= nil
+  if x then platform.window:invalidate(x, y, w, h) else platform.window:invalidate() end
+end
+local function startClock() timer.stop(); timer.start(period) end
+local function beat()
+  ticked = timer.getMilliSecCounter()
+  local ok, e = pcall(frame); if not ok then fail(e) end
+  local waited = ticked - asked
+  if pending and waited >= 0 and waited < 1000 then return end
+  if Scr[cur].region and not ERR then redraw(Scr[cur].region()) else redraw() end
+end
+local function press(k)
+  if ERR then ERR = nil; redraw(); return end
+  local ok, e = pcall(Scr[cur].key, k); if not ok then fail(e) end
+  local idle = timer.getMilliSecCounter() - ticked
+  if idle > 1500 or idle < 0 then startClock(); beat() end     -- the clock stopped: wake it
+  redraw()
+end
 function on.timer()
-  frame()
-  platform.window:invalidate()
+  beat()
+  local want
+  if cur == "squeeze" then want = max(0.03, min(0.3, UI.sq * 0.0016 + 0.008)) else want = max(0.06, min(0.5, UI.ms * 0.0016 + 0.02)) end
+  want = floor(want * 100 + 0.5) / 100
+  if abs(want - period) > max(0.009, period * 0.2) then period = want; startClock() end
 end
 function on.construction()
   math.randomseed(timer.getMilliSecCounter() % 100000 + 7); random(); random()
@@ -1802,7 +1839,7 @@ function on.construction()
     pcall(function() toolpalette.register({ { "Calc Empire", { "Squeeze lemons", f("squeeze") }, { "Order board", f("orders") }, { "Set prices", f("price") }, { "Rival company", f("rival") }, { "City map", f("map") }, { "Awards", f("awards") }, { "Free camera", f("view") }, { "Options and save", f("options") }, { "How to play", f("help") } } }) end)
   end
   go("title")
-  timer.start(0.04)
+  startClock()
 end
 function on.resize() platform.window:invalidate() end
 function on.getFocus() if cursor and cursor.hide then pcall(cursor.hide) end end
@@ -1819,14 +1856,29 @@ function on.escapeKey() press("esc") end
 function on.tabKey() press("tab") end
 function on.backspaceKey() press("esc") end
 function on.charIn(c) press(c == " " and "space" or c:lower()) end
-function on.paint(gc)
+function on.paint(gc, x, y, w, h)
   local t0 = timer.getMilliSecCounter()
-  Scr[cur].paint(gc)
-  -- watch the drawing time and drop detail when this calculator cannot keep up
-  if UI.auto and W3.detail > 0 and (cur == "city" or cur == "drive") then
-    UI.slow = UI.slow + timer.getMilliSecCounter() - t0; UI.paints = UI.paints + 1
-    if UI.paints >= 24 then
-      if UI.slow / UI.paints > 95 then W3.detail = W3.detail - 1; W3.stale = true end
+  pending = false
+  -- a repaint of just the squeeze meter; anything bigger gets the whole screen
+  local small = not ERR and cur == "squeeze" and h and y >= 150 and h <= 45
+  local ok, e = pcall(small and meter or Scr[cur].paint, gc); if not ok then fail(e) end
+  local ms = timer.getMilliSecCounter() - t0
+  if ms >= 0 and ms < 5000 then
+    if part then UI.sq = UI.sq * 0.8 + ms * 0.2 elseif not small then UI.ms = UI.ms * 0.7 + ms * 0.3 end
+  end
+  part = false
+  if ERR then                               -- show what went wrong instead of silently stopping
+    gc:setColorRGB(150, 30, 30); gc:fillRect(4, 40, 310, 130)
+    gc:setColorRGB(255, 255, 255); gc:setFont("sansserif", "b", 10); gc:drawString("Something broke. Send a photo of this.", 10, 44, "top")
+    gc:setFont("sansserif", "r", 9)
+    for i = 0, 5 do gc:drawString(ERR:sub(i * 44 + 1, i * 44 + 44), 10, 66 + i * 14, "top") end
+    gc:drawString("Press any key to carry on.", 10, 152, "top")
+  end
+  -- drop detail when this calculator cannot keep up
+  if UI.auto and W3.detail > 0 and (cur == "city" or cur == "drive" or cur == "title") then
+    UI.slow = UI.slow + max(0, ms); UI.paints = UI.paints + 1
+    if UI.paints >= 6 then
+      if UI.slow / UI.paints > (cur == "drive" and 65 or 80) then W3.detail = W3.detail - 1; W3.stale = true end
       UI.slow, UI.paints = 0, 0
     end
   end
