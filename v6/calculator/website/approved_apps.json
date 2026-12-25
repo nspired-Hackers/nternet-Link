@@ -8,5 +8,5 @@
   {"title": "Orbit", "script": "out/nlink_orbit.lua", "blurb": "Follow the space station on a map.", "works_alone": false, "author": "OtterCAD", "author_link": "https://github.com/OtterCadGH"},
   {"title": "Shell", "script": "out/nlink_shell.lua", "blurb": "A terminal for your own remote computers.", "works_alone": false, "author": "OtterCAD", "author_link": "https://github.com/OtterCadGH"},
   {"title": "Deskpad", "script": "out/nlink_deskpad.lua", "blurb": "Bluetooth mouse and keyboard.", "works_alone": false, "author": "OtterCAD", "author_link": "https://github.com/OtterCadGH"},
-  {"title": "Calc Empire", "script": "calc_empire.lua", "blurb": "Build a lemonade stand into an empire across five cities.", "works_alone": true, "author": "cantuadrian", "author_link": "https://github.com/YOURNAME"}
+  {"title": "Calc Empire", "script": "calc_empire.lua", "blurb": "Build a lemonade stand into an empire across five cities.", "works_alone": true, "author": "cantuadrian", "author_link": "https://github.com/cantuadrian"}
 ]
